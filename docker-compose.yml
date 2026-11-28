@@ -1,0 +1,56 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: knowlex-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: knowlex
+      POSTGRES_PASSWORD: knowlex_dev_pass
+      POSTGRES_DB: knowlex
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U knowlex"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: knowlex-qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: knowlex-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://knowlex:knowlex_dev_pass@db:5432/knowlex
+      DATABASE_URL_SYNC: postgresql://knowlex:knowlex_dev_pass@db:5432/knowlex
+      QDRANT_URL: http://qdrant:6333
+      UPLOAD_DIR: /app/data/raw
+      PROCESSED_DIR: /app/data/processed
+    volumes:
+      - ./backend:/app
+      - paper_data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+
+volumes:
+  postgres_data:
+  qdrant_data:
+  paper_data:

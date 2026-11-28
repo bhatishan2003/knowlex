@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BACKEND_DIR="$ROOT_DIR/backend"
+VENV_DIR="$ROOT_DIR/.venv"
+
+# Colors for output
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+RED='\033[0;31m'
+NC='\033[0m'
+
+info()  { echo -e "${GREEN}[Knowlex]${NC} $*"; }
+warn()  { echo -e "${YELLOW}[Knowlex]${NC} $*"; }
+error() { echo -e "${RED}[Knowlex]${NC} $*" >&2; }
+
+# 1. Virtual environment setup
+if [ ! -d "$VENV_DIR" ]; then
+    info "Creating Python virtual environment at $VENV_DIR..."
+    python3 -m venv "$VENV_DIR"
+fi
+
+# shellcheck disable=SC1091
+source "$VENV_DIR/bin/activate"
+
+# Install dependencies if uvicorn is not yet installed
+if ! command -v uvicorn >/dev/null 2>&1; then
+    info "Installing backend dependencies..."
+    pip install --upgrade pip
+    pip install -e "$BACKEND_DIR[dev]"
+fi
+
+# 2. Ensure .env exists
+if [ ! -f "$BACKEND_DIR/.env" ]; then
+    info "Creating backend/.env from .env.example..."
+    cp "$BACKEND_DIR/.env.example" "$BACKEND_DIR/.env"
+fi
+
+# 3. Optional modes: ./run.sh test | ./run.sh ui
+if [ "${1:-}" = "test" ]; then
+    info "Running test suite..."
+    cd "$BACKEND_DIR"
+    exec python -m pytest tests/ -v
+fi
+
+if [ "${1:-}" = "ui" ]; then
+    UI_PORT="${UI_PORT:-8501}"
+    info "Starting Knowlex Streamlit UI at http://localhost:${UI_PORT}"
+    exec streamlit run "$ROOT_DIR/frontend/app.py" --server.port "$UI_PORT" --server.headless true
+fi
+
+# 4. Start PostgreSQL via Docker if not already accepting connections
+check_postgres() {
+    python3 -c "
+import os, sys, psycopg2
+from dotenv import dotenv_values
+
+env = dotenv_values('$BACKEND_DIR/.env')
+dsn = env.get('DATABASE_URL_SYNC', 'postgresql://knowlex:knowlex_dev_pass@localhost:5432/knowlex')
+try:
+    conn = psycopg2.connect(dsn, connect_timeout=2)
+    conn.close()
+    sys.exit(0)
+except Exception:
+    sys.exit(1)
+"
+}
+
+if ! check_postgres; then
+    if command -v docker >/dev/null 2>&1; then
+        info "Starting PostgreSQL & Qdrant containers..."
+        if docker compose version >/dev/null 2>&1; then
+            docker compose -f "$ROOT_DIR/docker-compose.yml" up db qdrant -d
+        elif command -v docker-compose >/dev/null 2>&1; then
+            docker-compose -f "$ROOT_DIR/docker-compose.yml" up db qdrant -d
+        else
+            error "Docker Compose not found. Please start PostgreSQL on port 5432 manually."
+            exit 1
+        fi
+
+        info "Waiting for PostgreSQL to accept connections..."
+        for i in $(seq 1 30); do
+            if check_postgres; then
+                info "PostgreSQL is ready."
+                break
+            fi
+            if [ "$i" -eq 30 ]; then
+                error "Timed out waiting for PostgreSQL on port 5432."
+                exit 1
+            fi
+            sleep 1
+        done
+    else
+        warn "PostgreSQL is not running on port 5432 and Docker is not installed."
+        warn "Please ensure PostgreSQL is running and configured in backend/.env."
+    fi
+else
+    info "PostgreSQL is already running on port 5432."
+fi
+
+# 4b. Ensure Qdrant is running on port 6333
+check_qdrant() {
+    python3 -c "
+import socket, sys
+s = socket.socket()
+s.settimeout(1)
+try:
+    s.connect(('127.0.0.1', 6333))
+    sys.exit(0)
+except Exception:
+    sys.exit(1)
+finally:
+    s.close()
+"
+}
+
+if ! check_qdrant; then
+    if command -v docker >/dev/null 2>&1; then
+        info "Starting Qdrant vector database container..."
+        if docker compose version >/dev/null 2>&1; then
+            docker compose -f "$ROOT_DIR/docker-compose.yml" up qdrant -d
+        elif command -v docker-compose >/dev/null 2>&1; then
+            docker-compose -f "$ROOT_DIR/docker-compose.yml" up qdrant -d
+        fi
+    else
+        warn "Qdrant is not running on port 6333 and Docker is not installed."
+    fi
+else
+    info "Qdrant is already running on port 6333."
+fi
+
+# 5. Start FastAPI server
+HOST="${HOST:-0.0.0.0}"
+PORT="${PORT:-8000}"
+
+info "Starting Knowlex API server at http://localhost:${PORT}"
+info "Swagger docs: http://localhost:${PORT}/docs"
+
+cd "$BACKEND_DIR"
+exec uvicorn app.main:app --reload --host "$HOST" --port "$PORT"
