@@ -128,7 +128,7 @@ class QdrantVectorStore:
                     "text": chunk.text,
                 },
             )
-            for chunk, vector in zip(chunks, vectors)
+            for chunk, vector in zip(chunks, vectors, strict=False)
         ]
 
         for i in range(0, len(points), batch_size):
@@ -137,7 +137,9 @@ class QdrantVectorStore:
                 points=points[i : i + batch_size],
             )
 
-        logger.info("Upserted %d chunks into Qdrant collection %r", len(points), self.collection_name)
+        logger.info(
+            "Upserted %d chunks into Qdrant collection %r", len(points), self.collection_name
+        )
         return len(points)
 
     def search(
@@ -155,9 +157,7 @@ class QdrantVectorStore:
 
         must_conditions = []
         if paper_ids:
-            must_conditions.append(
-                FieldCondition(key="paper_id", match=MatchAny(any=paper_ids))
-            )
+            must_conditions.append(FieldCondition(key="paper_id", match=MatchAny(any=paper_ids)))
         if year_min is not None or year_max is not None:
             must_conditions.append(
                 FieldCondition(key="year", range=Range(gte=year_min, lte=year_max))
@@ -223,9 +223,7 @@ class QdrantVectorStore:
 
         must_conditions = []
         if paper_ids:
-            must_conditions.append(
-                FieldCondition(key="paper_id", match=MatchAny(any=paper_ids))
-            )
+            must_conditions.append(FieldCondition(key="paper_id", match=MatchAny(any=paper_ids)))
         if year_min is not None or year_max is not None:
             must_conditions.append(
                 FieldCondition(key="year", range=Range(gte=year_min, lte=year_max))

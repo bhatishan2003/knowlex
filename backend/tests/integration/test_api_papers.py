@@ -8,7 +8,6 @@ from uuid import uuid4
 
 import httpx
 import pytest
-
 from app.db.session import get_db
 from app.main import app
 from app.models.paper import Paper
@@ -18,6 +17,7 @@ from app.schemas.paper import BatchUploadResponse, PaperStructure, SectionTree, 
 @pytest.fixture
 def client_with_mock_db():
     """Provide an AsyncClient with get_db overridden to an AsyncMock."""
+
     async def _override_get_db():
         yield AsyncMock()
 
@@ -176,6 +176,8 @@ class TestPaperEndpoints:
                 resp = await client.delete("/api/v1/papers/paper_001")
             assert resp.status_code == 204
 
-            with patch("app.services.paper_service.delete_paper", new=AsyncMock(return_value=False)):
+            with patch(
+                "app.services.paper_service.delete_paper", new=AsyncMock(return_value=False)
+            ):
                 resp = await client.delete("/api/v1/papers/paper_missing")
             assert resp.status_code == 404

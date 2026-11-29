@@ -65,6 +65,7 @@ st.markdown(
 # API Helpers
 # ---------------------------------------------------------------------------
 
+
 def api_get(path: str, params: dict | None = None, timeout: float = 15.0):
     with httpx.Client(timeout=timeout) as client:
         resp = client.get(f"{API_BASE}{path}", params=params)
@@ -210,7 +211,9 @@ with st.sidebar:
         }[m],
     )
     top_k = st.slider("Chunks to Retrieve (Top-K)", min_value=1, max_value=15, value=5)
-    max_context_tokens = st.slider("Context Token Budget", min_value=500, max_value=6000, value=3000, step=250)
+    max_context_tokens = st.slider(
+        "Context Token Budget", min_value=500, max_value=6000, value=3000, step=250
+    )
 
     paper_options = {f"{p['title'][:45]} ({p['paper_id']})": p["paper_id"] for p in papers_list}
     selected_labels = st.multiselect(
@@ -259,7 +262,7 @@ with tab_chat:
             "What are the main contributions and results of this paper?",
             "Summarize the model architecture and training setup.",
         ]
-        for col, starter in zip(q_cols, starters):
+        for col, starter in zip(q_cols, starters, strict=False):
             if col.button(starter, use_container_width=True):
                 st.session_state["pending_question"] = starter
 
@@ -288,59 +291,64 @@ with tab_chat:
         with st.chat_message("user"):
             st.markdown(question)
 
-        with st.chat_message("assistant"):
-            with st.spinner("Searching Qdrant & synthesizing answer..."):
-                try:
-                    payload = {
-                        "question": question,
-                        "top_k": top_k,
-                        "paper_ids": filter_paper_ids,
-                        "year_min": year_min,
-                        "year_max": year_max,
-                        "retrieval_mode": retrieval_mode,
-                        "max_context_tokens": max_context_tokens,
+        with (
+            st.chat_message("assistant"),
+            st.spinner("Searching Qdrant & synthesizing answer..."),
+        ):
+            try:
+                payload = {
+                    "question": question,
+                    "top_k": top_k,
+                    "paper_ids": filter_paper_ids,
+                    "year_min": year_min,
+                    "year_max": year_max,
+                    "retrieval_mode": retrieval_mode,
+                    "max_context_tokens": max_context_tokens,
+                }
+                res = api_post("/api/v1/rag/ask", json=payload, timeout=120.0)
+                answer = res.get("answer", "")
+                model_used = res.get("model_used", "unknown")
+                citations = res.get("citations", [])
+                sub_queries = res.get("sub_queries", [])
+                hyde_used = res.get("hyde_used", False)
+                ctx_stats = res.get("context_stats", {})
+
+                st.markdown(normalize_latex(answer))
+                st.caption(
+                    f"Model: `{model_used}` • Strategy: `{res.get('retrieval_mode', retrieval_mode)}`"
+                    + (" • HyDE: `on`" if hyde_used else "")
+                    + (
+                        f" • Context: `{ctx_stats.get('estimated_tokens', '?')} tokens`"
+                        if ctx_stats
+                        else ""
+                    )
+                )
+                if len(sub_queries) > 1:
+                    with st.expander("🔍 Expanded Sub-Queries", expanded=False):
+                        for sq in sub_queries:
+                            st.markdown(f"- {sq}")
+                render_citations(
+                    citations,
+                    key_prefix=f"live_{len(st.session_state['messages'])}",
+                )
+
+                st.session_state["messages"].append(
+                    {
+                        "role": "assistant",
+                        "content": answer,
+                        "model_used": model_used,
+                        "retrieval_mode": res.get("retrieval_mode", retrieval_mode),
+                        "sub_queries": sub_queries,
+                        "hyde_used": hyde_used,
+                        "citations": citations,
                     }
-                    res = api_post("/api/v1/rag/ask", json=payload, timeout=120.0)
-                    answer = res.get("answer", "")
-                    model_used = res.get("model_used", "unknown")
-                    citations = res.get("citations", [])
-                    sub_queries = res.get("sub_queries", [])
-                    hyde_used = res.get("hyde_used", False)
-                    ctx_stats = res.get("context_stats", {})
+                )
+            except Exception as exc:
+                st.error(f"Query failed: {exc}")
 
-                    st.markdown(normalize_latex(answer))
-                    st.caption(
-                        f"Model: `{model_used}` • Strategy: `{res.get('retrieval_mode', retrieval_mode)}`"
-                        + (" • HyDE: `on`" if hyde_used else "")
-                        + (f" • Context: `{ctx_stats.get('estimated_tokens', '?')} tokens`" if ctx_stats else "")
-                    )
-                    if len(sub_queries) > 1:
-                        with st.expander("🔍 Expanded Sub-Queries", expanded=False):
-                            for sq in sub_queries:
-                                st.markdown(f"- {sq}")
-                    render_citations(
-                        citations,
-                        key_prefix=f"live_{len(st.session_state['messages'])}",
-                    )
-
-                    st.session_state["messages"].append(
-                        {
-                            "role": "assistant",
-                            "content": answer,
-                            "model_used": model_used,
-                            "retrieval_mode": res.get("retrieval_mode", retrieval_mode),
-                            "sub_queries": sub_queries,
-                            "hyde_used": hyde_used,
-                            "citations": citations,
-                        }
-                    )
-                except Exception as exc:
-                    st.error(f"Query failed: {exc}")
-
-    if st.session_state["messages"]:
-        if st.button("🗑️ Clear Chat History"):
-            st.session_state["messages"] = []
-            st.rerun()
+    if st.session_state["messages"] and st.button("🗑️ Clear Chat History"):
+        st.session_state["messages"] = []
+        st.rerun()
 
 
 # === TAB 2: Paper Library & Structure Explorer ===
@@ -449,7 +457,9 @@ with tab_ingest:
                             "/api/v1/papers/upload",
                             files={"file": (f.name, f.getvalue(), "application/pdf")},
                         )
-                        st.success(f"**{res['status'].upper()}**: {res['title']} (`{res['paper_id']}`)")
+                        st.success(
+                            f"**{res['status'].upper()}**: {res['title']} (`{res['paper_id']}`)"
+                        )
                     else:
                         files_payload = [
                             ("files", (f.name, f.getvalue(), "application/pdf"))
@@ -466,7 +476,9 @@ with tab_ingest:
 
     with col_arxiv:
         st.subheader("🌐 Bulk-Fetch from arXiv")
-        st.caption("Automatically search, download, parse, and index Deep Learning / LLM / NLP papers.")
+        st.caption(
+            "Automatically search, download, parse, and index Deep Learning / LLM / NLP papers."
+        )
 
         preset = st.selectbox(
             "Quick Topic Presets",
@@ -506,7 +518,9 @@ with tab_ingest:
                         f"Duplicates: {res['duplicates']} | Failed: {res['failed']}"
                     )
                     for item in res.get("results", []):
-                        st.write(f"- **{item['status']}**: {item['title']} (`{item['paper_id']}`) — {item['message']}")
+                        st.write(
+                            f"- **{item['status']}**: {item['title']} (`{item['paper_id']}`) — {item['message']}"
+                        )
                 except Exception as exc:
                     st.error(f"arXiv ingestion failed: {exc}")
 

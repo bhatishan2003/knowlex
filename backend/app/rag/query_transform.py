@@ -156,8 +156,10 @@ async def expand_query(question: str, max_sub_queries: int = 3) -> list[str]:
     # Deterministic fallback if LLM didn't produce extra sub-queries
     if len(sub_queries) == 1:
         keywords = [
-            w for w in re.findall(r"[A-Za-z0-9\-]{3,}", base)
-            if w.lower() not in {"how", "does", "what", "why", "the", "and", "for", "with", "improve"}
+            w
+            for w in re.findall(r"[A-Za-z0-9\-]{3,}", base)
+            if w.lower()
+            not in {"how", "does", "what", "why", "the", "and", "for", "with", "improve"}
         ]
         if keywords:
             sub_queries.append(" ".join(keywords) + " algorithm mechanism")

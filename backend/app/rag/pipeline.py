@@ -40,9 +40,7 @@ async def index_paper(paper_id: str, db: AsyncSession) -> dict:
     """Chunk, embed, and index a single parsed paper into Qdrant."""
     settings = get_settings()
     result = await db.execute(
-        select(Paper)
-        .where(Paper.paper_id == paper_id)
-        .options(selectinload(Paper.sections))
+        select(Paper).where(Paper.paper_id == paper_id).options(selectinload(Paper.sections))
     )
     paper = result.scalar_one_or_none()
     if not paper:
@@ -83,9 +81,7 @@ async def index_paper(paper_id: str, db: AsyncSession) -> dict:
 
 async def index_all_papers(db: AsyncSession) -> dict:
     """Index all parsed papers currently stored in PostgreSQL into Qdrant."""
-    result = await db.execute(
-        select(Paper.paper_id).where(Paper.status == "parsed")
-    )
+    result = await db.execute(select(Paper.paper_id).where(Paper.status == "parsed"))
     paper_ids = list(result.scalars().all())
 
     results = []
@@ -127,11 +123,15 @@ async def retrieve_chunks(
     token_budget = max_context_tokens or settings.MAX_CONTEXT_TOKENS
 
     rewritten = rewrite_query(question)
-    do_expand = (retrieval_mode == "advanced") if use_query_expansion is None else use_query_expansion
+    do_expand = (
+        (retrieval_mode == "advanced") if use_query_expansion is None else use_query_expansion
+    )
     do_hyde = (retrieval_mode == "advanced") if use_hyde is None else use_hyde
 
     sub_queries = await expand_query(rewritten) if do_expand else [rewritten]
-    hyde_doc = await generate_hyde_document(rewritten) if (do_hyde and retrieval_mode != "bm25") else None
+    hyde_doc = (
+        await generate_hyde_document(rewritten) if (do_hyde and retrieval_mode != "bm25") else None
+    )
 
     store = QdrantVectorStore()
     embedder = get_embedder() if retrieval_mode != "bm25" else None

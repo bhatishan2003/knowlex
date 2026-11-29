@@ -29,7 +29,9 @@ class TestDoclingParser:
             _make_item("text", "Transformers replace recurrence with attention.", page_no=1),
             _make_item("section_header", "3. Model Architecture", page_no=2, level=1),
             _make_item("section_header", "3.2 Attention", page_no=3, level=2),
-            _make_item("text", "An attention function maps a query and key-value pairs.", page_no=3),
+            _make_item(
+                "text", "An attention function maps a query and key-value pairs.", page_no=3
+            ),
             _make_item("table", "| Layer | Complexity |\n| Self-Attention | O(n^2 d) |", page_no=4),
             _make_item("formula", "Attention(Q, K, V) = softmax(QK^T / sqrt(d_k))V", page_no=4),
         ]
@@ -99,7 +101,9 @@ class TestDoclingParser:
         mock_converter = MagicMock()
         mock_converter.convert.return_value = SimpleNamespace(document=mock_doc)
 
-        monkeypatch.setattr(DoclingParser, "_get_converter", classmethod(lambda cls: mock_converter))
+        monkeypatch.setattr(
+            DoclingParser, "_get_converter", classmethod(lambda cls: mock_converter)
+        )
 
         parser = DoclingParser()
         result = parser.parse(pdf)

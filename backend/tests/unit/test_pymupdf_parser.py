@@ -5,9 +5,8 @@ Unit tests for the PyMuPDF parser.
 from pathlib import Path
 
 import pytest
-
-from app.parsers.pymupdf_parser import PyMuPDFParser
 from app.parsers.base import ParsedPaper, ParsingError
+from app.parsers.pymupdf_parser import PyMuPDFParser
 
 
 class TestPyMuPDFParser:

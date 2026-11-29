@@ -25,12 +25,10 @@ class BaseEmbedder(ABC):
 
     @property
     @abstractmethod
-    def dimension(self) -> int:
-        ...
+    def dimension(self) -> int: ...
 
     @abstractmethod
-    def embed_texts(self, texts: list[str]) -> list[list[float]]:
-        ...
+    def embed_texts(self, texts: list[str]) -> list[list[float]]: ...
 
     def embed_query(self, query: str) -> list[float]:
         return self.embed_texts([query])[0]

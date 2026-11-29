@@ -21,9 +21,12 @@ from app.schemas.rag import EvalQueryItem, ExperimentMetrics
 
 def _is_relevant(chunk: RetrievedChunk, item: EvalQueryItem) -> bool:
     """A chunk is relevant if it matches a target paper_id or contains any target keyword."""
-    if item.relevant_paper_ids and chunk.paper_id in item.relevant_paper_ids:
-        if not item.relevant_keywords:
-            return True
+    if (
+        item.relevant_paper_ids
+        and chunk.paper_id in item.relevant_paper_ids
+        and not item.relevant_keywords
+    ):
+        return True
     if item.relevant_keywords:
         haystack = f"{chunk.paper_title} {chunk.section_path} {chunk.text}".lower()
         return any(kw.lower() in haystack for kw in item.relevant_keywords)

@@ -73,7 +73,9 @@ def fetch_arxiv_ids_by_query(query: str, limit: int) -> list[tuple[str, str]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Seed Knowlex with research papers from arXiv.")
     parser.add_argument("--api-url", default=API_BASE, help="Knowlex API base URL")
-    parser.add_argument("--query", default=None, help="Optional arXiv search query instead of curated list")
+    parser.add_argument(
+        "--query", default=None, help="Optional arXiv search query instead of curated list"
+    )
     parser.add_argument("--limit", type=int, default=None, help="Max papers to ingest")
     parser.add_argument("--delay", type=float, default=1.5, help="Seconds to pause between papers")
     args = parser.parse_args()

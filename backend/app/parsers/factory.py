@@ -25,9 +25,11 @@ def _create_parser(name: str) -> BaseParser:
     """Instantiate a parser by name."""
     if name == "docling":
         from app.parsers.docling_parser import DoclingParser
+
         return DoclingParser()
     elif name == "pymupdf":
         from app.parsers.pymupdf_parser import PyMuPDFParser
+
         return PyMuPDFParser()
     else:
         raise ValueError(f"Unknown parser: {name!r}. Choose 'docling' or 'pymupdf'.")

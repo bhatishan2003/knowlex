@@ -30,6 +30,7 @@ router = APIRouter(prefix="/papers", tags=["Papers"])
 # Upload endpoints
 # ---------------------------------------------------------------------------
 
+
 @router.post(
     "/upload",
     response_model=UploadResult,
@@ -110,6 +111,7 @@ async def ingest_from_arxiv(
 # CRUD endpoints
 # ---------------------------------------------------------------------------
 
+
 @router.get(
     "/",
     response_model=dict,
@@ -158,8 +160,7 @@ async def get_paper(
     response_model=PaperDetail,
     summary="Get paper with full content",
     description=(
-        "Retrieve a paper with its full parsed content including all sections "
-        "and references."
+        "Retrieve a paper with its full parsed content including all sections and references."
     ),
 )
 async def get_paper_detail(

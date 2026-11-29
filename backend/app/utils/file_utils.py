@@ -56,7 +56,7 @@ def validate_pdf(file_name: str, content_type: str | None = None) -> tuple[bool,
 
 def validate_pdf_header(data: bytes) -> tuple[bool, str]:
     """Check if binary data starts with the PDF magic bytes."""
-    if not data[:5] == b"%PDF-":
+    if data[:5] != b"%PDF-":
         return False, "File does not appear to be a valid PDF (missing %PDF- header)."
     return True, ""
 

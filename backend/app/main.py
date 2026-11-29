@@ -10,8 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.papers import router as papers_router
 from app.api.v1.rag import router as rag_router
 from app.core.config import get_settings
-from app.core.logging import setup_logging, get_logger
-from app.db.session import init_db, close_db
+from app.core.logging import get_logger, setup_logging
+from app.db.session import close_db, init_db
 
 settings = get_settings()
 logger = get_logger("main")

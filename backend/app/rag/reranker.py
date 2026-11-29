@@ -55,7 +55,7 @@ class CrossEncoderReranker:
             return chunks[:top_k] if top_k else chunks
 
         scored_pairs = sorted(
-            zip(scores, chunks),
+            zip(scores, chunks, strict=False),
             key=lambda item: float(item[0]),
             reverse=True,
         )

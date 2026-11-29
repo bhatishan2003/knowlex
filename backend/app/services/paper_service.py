@@ -15,22 +15,18 @@ from uuid import UUID
 
 import aiofiles
 from fastapi import UploadFile
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.models.paper import Paper, Reference, Section
-from app.parsers.base import ParsedPaper, ParsedSection, ParsedReference, ParsingError
+from app.parsers.base import ParsedPaper, ParsedReference, ParsedSection, ParsingError
 from app.parsers.factory import get_fallback_parser, get_primary_parser
 from app.schemas.paper import (
     BatchUploadResponse,
-    PaperCreate,
-    PaperDetail,
-    PaperResponse,
     PaperStructure,
-    PaperSummary,
     PaperUpdate,
     SectionTree,
     UploadResult,
@@ -50,6 +46,7 @@ settings = get_settings()
 # ---------------------------------------------------------------------------
 # Upload & Ingestion
 # ---------------------------------------------------------------------------
+
 
 async def upload_and_ingest_paper(
     file: UploadFile,
@@ -73,7 +70,10 @@ async def upload_and_ingest_paper(
     is_valid, error = validate_pdf(file_name, file.content_type)
     if not is_valid:
         return UploadResult(
-            paper_id="", title="", status="rejected", message=error,
+            paper_id="",
+            title="",
+            status="rejected",
+            message=error,
         )
 
     # Step 2: Read file contents
@@ -81,7 +81,9 @@ async def upload_and_ingest_paper(
         contents = await file.read()
     except Exception as e:
         return UploadResult(
-            paper_id="", title="", status="failed",
+            paper_id="",
+            title="",
+            status="failed",
             message=f"Failed to read uploaded file: {e}",
         )
 
@@ -89,13 +91,18 @@ async def upload_and_ingest_paper(
     is_valid, error = validate_pdf_header(contents)
     if not is_valid:
         return UploadResult(
-            paper_id="", title="", status="rejected", message=error,
+            paper_id="",
+            title="",
+            status="rejected",
+            message=error,
         )
 
     # Check file size
     if len(contents) > settings.max_upload_size_bytes:
         return UploadResult(
-            paper_id="", title="", status="rejected",
+            paper_id="",
+            title="",
+            status="rejected",
             message=f"File exceeds maximum size of {settings.MAX_UPLOAD_SIZE_MB} MB.",
         )
 
@@ -203,6 +210,7 @@ async def upload_and_ingest_paper(
     # Best-effort Qdrant indexing
     try:
         from app.rag.pipeline import index_paper
+
         await index_paper(paper_id, db)
     except Exception as e:
         logger.warning("Qdrant indexing skipped for %s: %s", paper_id, e)
@@ -251,6 +259,7 @@ async def batch_upload_papers(
 # Re-parse an existing paper
 # ---------------------------------------------------------------------------
 
+
 async def reparse_paper(
     paper_id: str,
     db: AsyncSession,
@@ -261,23 +270,29 @@ async def reparse_paper(
     paper = result.scalar_one_or_none()
     if not paper:
         return UploadResult(
-            paper_id=paper_id, title="", status="not_found",
+            paper_id=paper_id,
+            title="",
+            status="not_found",
             message=f"Paper '{paper_id}' not found.",
         )
 
     file_path = Path(paper.file_path)
     if not file_path.exists():
         return UploadResult(
-            paper_id=paper_id, title=paper.title, status="failed",
+            paper_id=paper_id,
+            title=paper.title,
+            status="failed",
             message="PDF file not found on disk.",
         )
 
     # Choose parser
     if parser_name == "pymupdf":
         from app.parsers.pymupdf_parser import PyMuPDFParser
+
         parser = PyMuPDFParser()
     elif parser_name == "docling":
         from app.parsers.docling_parser import DoclingParser
+
         parser = DoclingParser()
     else:
         parser = get_primary_parser()
@@ -292,17 +307,15 @@ async def reparse_paper(
         paper.error_message = str(e)
         await db.flush()
         return UploadResult(
-            paper_id=paper_id, title=paper.title, status="failed",
+            paper_id=paper_id,
+            title=paper.title,
+            status="failed",
             message=str(e),
         )
 
     # Clear existing sections & references
-    await db.execute(
-        Section.__table__.delete().where(Section.paper_id == paper.id)
-    )
-    await db.execute(
-        Reference.__table__.delete().where(Reference.paper_id == paper.id)
-    )
+    await db.execute(Section.__table__.delete().where(Section.paper_id == paper.id))
+    await db.execute(Reference.__table__.delete().where(Reference.paper_id == paper.id))
 
     # Update paper metadata
     paper.title = parsed.title or paper.title
@@ -324,6 +337,7 @@ async def reparse_paper(
     # Re-index in Qdrant
     try:
         from app.rag.pipeline import index_paper
+
         await index_paper(paper_id, db)
     except Exception as e:
         logger.warning("Qdrant re-indexing skipped for %s: %s", paper_id, e)
@@ -339,6 +353,7 @@ async def reparse_paper(
 # ---------------------------------------------------------------------------
 # Query operations
 # ---------------------------------------------------------------------------
+
 
 async def get_paper(paper_id: str, db: AsyncSession) -> Paper | None:
     """Fetch a paper by its paper_id."""
@@ -431,6 +446,7 @@ async def delete_paper(paper_id: str, db: AsyncSession) -> bool:
     # Delete Qdrant vectors
     try:
         from app.rag.vector_store import QdrantVectorStore
+
         QdrantVectorStore().delete_paper_chunks(paper_id)
     except Exception as e:
         logger.warning("Failed to delete Qdrant vectors for %s: %s", paper_id, e)
@@ -459,6 +475,7 @@ async def get_paper_structure(paper_id: str, db: AsyncSession) -> PaperStructure
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _persist_sections(
     db: AsyncSession,

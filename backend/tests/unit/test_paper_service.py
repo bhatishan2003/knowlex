@@ -8,12 +8,10 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
-import pytest
-from fastapi import UploadFile
-
 from app.models.paper import Paper, Section
 from app.parsers.base import ParsedPaper, ParsedReference, ParsedSection, ParsingError
 from app.services import paper_service
+from fastapi import UploadFile
 
 
 class TestSectionHierarchy:
@@ -120,7 +118,9 @@ class TestUploadAndIngest:
     """Tests for upload_and_ingest_paper and batch_upload_papers."""
 
     @staticmethod
-    def _make_upload_file(filename: str, content: bytes, content_type: str = "application/pdf") -> UploadFile:
+    def _make_upload_file(
+        filename: str, content: bytes, content_type: str = "application/pdf"
+    ) -> UploadFile:
         return UploadFile(
             file=BytesIO(content),
             filename=filename,
@@ -236,7 +236,10 @@ class TestUploadAndIngest:
         with (
             patch.object(paper_service.settings, "UPLOAD_DIR", str(tmp_path)),
             patch("app.services.paper_service.get_primary_parser", return_value=mock_parser),
-            patch("app.rag.pipeline.index_paper", new=AsyncMock(return_value={"status": "indexed", "chunks_indexed": 1})),
+            patch(
+                "app.rag.pipeline.index_paper",
+                new=AsyncMock(return_value={"status": "indexed", "chunks_indexed": 1}),
+            ),
         ):
             batch = await paper_service.batch_upload_papers([file_ok, file_bad, file_dup], db)
 

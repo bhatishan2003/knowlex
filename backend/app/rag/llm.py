@@ -41,7 +41,7 @@ def construct_rag_prompt(question: str, chunks: list[RetrievedChunk]) -> tuple[s
             )
         )
         header = (
-            f"[{idx}] Paper: \"{chunk.paper_title}\" ({chunk.paper_id})"
+            f'[{idx}] Paper: "{chunk.paper_title}" ({chunk.paper_id})'
             f" | Section: {chunk.section_path or chunk.section_heading or 'Unknown'}"
             f" | {page_info}"
             f" | Type: {chunk.content_type}"
@@ -146,9 +146,7 @@ async def _call_openai_compatible(
         return resp.json()["choices"][0]["message"]["content"].strip()
 
 
-async def _call_gemini(
-    api_key: str, model: str, system_prompt: str, user_prompt: str
-) -> str:
+async def _call_gemini(api_key: str, model: str, system_prompt: str, user_prompt: str) -> str:
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         f"?key={api_key}"
@@ -170,9 +168,7 @@ async def _call_gemini(
         return "".join(p.get("text", "") for p in parts).strip()
 
 
-async def _call_ollama(
-    base_url: str, model: str, system_prompt: str, user_prompt: str
-) -> str:
+async def _call_ollama(base_url: str, model: str, system_prompt: str, user_prompt: str) -> str:
     async with httpx.AsyncClient(timeout=120.0) as client:
         resp = await client.post(
             f"{base_url.rstrip('/')}/api/chat",
@@ -195,7 +191,7 @@ def _extractive_fallback(question: str, chunks: list[RetrievedChunk]) -> str:
     Presents the top retrieved passages with inline citations.
     """
     lines = [
-        f"Top retrieved passages for: \"{question}\" "
+        f'Top retrieved passages for: "{question}" '
         "(set OPENAI_API_KEY, GEMINI_API_KEY, or LLM_PROVIDER=ollama for full LLM synthesis):\n"
     ]
     for idx, chunk in enumerate(chunks, start=1):

@@ -142,7 +142,7 @@ def chunk_paper(
             buf_pages: list[int] = []
             buf_len = 0
 
-            def _flush_buffer() -> None:
+            def _flush_buffer(sec=sec, sec_path=sec_path) -> None:
                 nonlocal global_idx, buf_texts, buf_pages, buf_len
                 if not buf_texts:
                     return

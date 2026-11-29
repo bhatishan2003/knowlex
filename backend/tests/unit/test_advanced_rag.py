@@ -53,7 +53,9 @@ class TestBM25AndRRF:
 
     def test_bm25_ranks_exact_technical_match_first(self):
         c1 = _make_chunk("c1", "Standard attention uses quadratic memory.")
-        c2 = _make_chunk("c2", "FlashAttention uses tiling and IO-aware SRAM fusion to avoid HBM writes.")
+        c2 = _make_chunk(
+            "c2", "FlashAttention uses tiling and IO-aware SRAM fusion to avoid HBM writes."
+        )
         c3 = _make_chunk("c3", "Convolutional layers process local neighborhoods.")
 
         bm25 = BM25Retriever([c1, c2, c3])
@@ -97,14 +99,22 @@ class TestQueryTransform:
         assert rewrite_query("  Can you please explain   FlashAttention? ") == "FlashAttention?"
 
     async def test_expand_query_with_deterministic_fallback(self):
-        with patch("app.rag.query_transform._call_configured_llm", new=AsyncMock(return_value=None)):
-            sub_queries = await expand_query("How does FlashAttention improve Transformer efficiency?")
+        with patch(
+            "app.rag.query_transform._call_configured_llm", new=AsyncMock(return_value=None)
+        ):
+            sub_queries = await expand_query(
+                "How does FlashAttention improve Transformer efficiency?"
+            )
         assert len(sub_queries) == 3
         assert "FlashAttention" in sub_queries[0]
 
     async def test_expand_query_parses_llm_json(self):
-        llm_json = '["FlashAttention IO-aware tiling", "attention memory bottleneck", "SRAM vs HBM"]'
-        with patch("app.rag.query_transform._call_configured_llm", new=AsyncMock(return_value=llm_json)):
+        llm_json = (
+            '["FlashAttention IO-aware tiling", "attention memory bottleneck", "SRAM vs HBM"]'
+        )
+        with patch(
+            "app.rag.query_transform._call_configured_llm", new=AsyncMock(return_value=llm_json)
+        ):
             sub_queries = await expand_query("How does FlashAttention improve efficiency?")
         assert len(sub_queries) == 4
         assert "FlashAttention IO-aware tiling" in sub_queries
@@ -112,10 +122,16 @@ class TestQueryTransform:
 
 class TestContextManagement:
     def test_deduplicate_removes_exact_and_near_duplicates(self):
-        c1 = _make_chunk("c1", "Scaled dot-product attention computes softmax of QK^T over sqrt(d_k).")
+        c1 = _make_chunk(
+            "c1", "Scaled dot-product attention computes softmax of QK^T over sqrt(d_k)."
+        )
         c1_dup = _make_chunk("c1", "Duplicate ID")
-        c2_near = _make_chunk("c2", "Scaled dot-product attention computes softmax of QK^T over sqrt(d_k)!")
-        c3_diff = _make_chunk("c3", "Multi-head attention projects queries, keys, and values h times.")
+        c2_near = _make_chunk(
+            "c2", "Scaled dot-product attention computes softmax of QK^T over sqrt(d_k)!"
+        )
+        c3_diff = _make_chunk(
+            "c3", "Multi-head attention projects queries, keys, and values h times."
+        )
 
         deduped = deduplicate_chunks([c1, c1_dup, c2_near, c3_diff])
         assert [c.chunk_id for c in deduped] == ["c1", "c3"]

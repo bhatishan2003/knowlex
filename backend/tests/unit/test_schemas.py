@@ -3,12 +3,10 @@ Unit tests for Pydantic schemas.
 """
 
 from app.schemas.paper import (
-    PaperCreate,
-    PaperSummary,
+    BatchUploadResponse,
     PaperUpdate,
     SectionCreate,
     UploadResult,
-    BatchUploadResponse,
 )
 
 

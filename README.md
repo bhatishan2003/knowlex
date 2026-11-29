@@ -1,6 +1,13 @@
-# Knowlex — Research Paper Ingestion System
+# Knowlex — Research Paper Ingestion & Advanced RAG System
 
-An intelligent AI-powered research assistant that uses RAG, agentic workflows, fine-tuned language models, and knowledge graphs to assist researchers in understanding, analyzing, comparing, and synthesizing scientific literature.
+[![CI](https://github.com/bhatishan2003/knowlex/actions/workflows/ci.yml/badge.svg)](https://github.com/bhatishan2003/knowlex/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Qdrant](https://img.shields.io/badge/Qdrant-Vector%20DB-DC244C.svg)](https://qdrant.tech/)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
+
+An intelligent AI-powered research assistant that uses **Hybrid RAG (Qdrant + BM25 + RRF + Cross-Encoder Reranking)**, query transformation, structured PDF parsing, and PostgreSQL metadata storage to assist researchers in understanding, analyzing, comparing, and synthesizing scientific literature.
 
 ## 🏗️ Architecture
 

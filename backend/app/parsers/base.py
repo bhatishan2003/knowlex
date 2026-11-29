@@ -13,6 +13,7 @@ from pathlib import Path
 @dataclass
 class ParsedReference:
     """A single bibliographic reference extracted from the paper."""
+
     ref_index: int | None = None
     raw_text: str = ""
     title: str | None = None
@@ -39,6 +40,7 @@ class ParsedSection:
         content_metadata: Extra structured data (table HTML, LaTeX, etc.).
         children:        Nested sub-sections.
     """
+
     heading: str = ""
     level: int = 1
     section_number: str | None = None
@@ -54,6 +56,7 @@ class ParsedSection:
 @dataclass
 class ParsedPaper:
     """Complete parsed output from a research paper."""
+
     title: str = ""
     authors: list[str] = field(default_factory=list)
     abstract: str = ""

@@ -5,13 +5,16 @@ Test configuration and fixtures.
 import asyncio
 import os
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
 
 # Set test environment before importing app modules
-os.environ["DATABASE_URL"] = "postgresql+asyncpg://knowlex:knowlex_dev_pass@localhost:5432/knowlex_test"
-os.environ["DATABASE_URL_SYNC"] = "postgresql://knowlex:knowlex_dev_pass@localhost:5432/knowlex_test"
+os.environ["DATABASE_URL"] = (
+    "postgresql+asyncpg://knowlex:knowlex_dev_pass@localhost:5432/knowlex_test"
+)
+os.environ["DATABASE_URL_SYNC"] = (
+    "postgresql://knowlex:knowlex_dev_pass@localhost:5432/knowlex_test"
+)
 os.environ["UPLOAD_DIR"] = "/tmp/knowlex_test/raw"
 os.environ["PROCESSED_DIR"] = "/tmp/knowlex_test/processed"
 

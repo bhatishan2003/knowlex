@@ -6,9 +6,9 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
+from app.rag import pipeline
 from app.rag.chunker import chunk_paper
 from app.rag.llm import construct_rag_prompt, generate_answer
-from app.rag import pipeline
 from app.rag.vector_store import RetrievedChunk
 from app.services.arxiv_service import _parse_arxiv_feed
 
@@ -89,7 +89,9 @@ class TestPromptAndLLM:
             )
         ]
 
-        sys_prompt, user_prompt = construct_rag_prompt("What is Scaled Dot-Product Attention?", chunks)
+        sys_prompt, user_prompt = construct_rag_prompt(
+            "What is Scaled Dot-Product Attention?", chunks
+        )
         assert "[1]" in user_prompt
         assert "Attention Is All You Need" in user_prompt
         assert "pp. 3-4" in user_prompt
@@ -149,7 +151,9 @@ class TestPromptAndLLM:
 
         assert answer == "Groq answer [1]."
         assert model == "groq:openai/gpt-oss-120b"
-        assert mock_call.call_args.kwargs["url"] == "https://api.groq.com/openai/v1/chat/completions"
+        assert (
+            mock_call.call_args.kwargs["url"] == "https://api.groq.com/openai/v1/chat/completions"
+        )
 
 
 class TestRAGPipeline:
@@ -181,7 +185,10 @@ class TestRAGPipeline:
         with (
             patch("app.rag.pipeline.get_embedder", return_value=mock_embedder),
             patch("app.rag.pipeline.QdrantVectorStore", return_value=mock_store),
-            patch("app.rag.pipeline.generate_answer", new=AsyncMock(return_value=("Answer [1].", "groq:openai/gpt-oss-120b"))),
+            patch(
+                "app.rag.pipeline.generate_answer",
+                new=AsyncMock(return_value=("Answer [1].", "groq:openai/gpt-oss-120b")),
+            ),
         ):
             res = await pipeline.ask_question(
                 "  How does   attention work?  ",

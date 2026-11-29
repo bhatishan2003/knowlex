@@ -16,9 +16,34 @@ from app.rag.vector_store import RetrievedChunk
 
 _STOPWORDS = frozenset(
     {
-        "a", "an", "and", "are", "as", "at", "be", "by", "for", "from",
-        "has", "he", "in", "is", "it", "its", "of", "on", "that", "the",
-        "to", "was", "were", "will", "with", "this", "these", "those",
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "by",
+        "for",
+        "from",
+        "has",
+        "he",
+        "in",
+        "is",
+        "it",
+        "its",
+        "of",
+        "on",
+        "that",
+        "the",
+        "to",
+        "was",
+        "were",
+        "will",
+        "with",
+        "this",
+        "these",
+        "those",
     }
 )
 
@@ -77,7 +102,7 @@ class BM25Retriever:
             dlen = len(toks)
             self.doc_lens.append(dlen)
             total_len += dlen
-            for term in tf.keys():
+            for term in tf:
                 df[term] += 1
 
         n_docs = len(self.chunks)
@@ -170,7 +195,7 @@ def rrf_fuse(
     scores: dict[str, float] = {}
     best_chunk: dict[str, RetrievedChunk] = {}
 
-    for lst, weight in zip(ranked_lists, weights):
+    for lst, weight in zip(ranked_lists, weights, strict=False):
         for rank, chunk in enumerate(lst, start=1):
             scores[chunk.chunk_id] = scores.get(chunk.chunk_id, 0.0) + weight / (rrf_k + rank)
             if chunk.chunk_id not in best_chunk:

@@ -2,7 +2,8 @@
 Pydantic schemas for RAG indexing, querying, citations, and retrieval evaluation.
 """
 
-from typing import Literal, Optional
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 RetrievalMode = Literal["vector", "bm25", "hybrid", "hybrid_rerank", "advanced"]
@@ -10,23 +11,23 @@ RetrievalMode = Literal["vector", "bm25", "hybrid", "hybrid_rerank", "advanced"]
 
 class RAGQueryRequest(BaseModel):
     question: str = Field(..., min_length=2, description="Research question to ask")
-    top_k: Optional[int] = Field(None, ge=1, le=20, description="Number of final chunks")
-    paper_ids: Optional[list[str]] = Field(None, description="Optional filter by paper_ids")
-    year_min: Optional[int] = Field(None, description="Optional minimum publication year")
-    year_max: Optional[int] = Field(None, description="Optional maximum publication year")
+    top_k: int | None = Field(None, ge=1, le=20, description="Number of final chunks")
+    paper_ids: list[str] | None = Field(None, description="Optional filter by paper_ids")
+    year_min: int | None = Field(None, description="Optional minimum publication year")
+    year_max: int | None = Field(None, description="Optional maximum publication year")
     retrieval_mode: RetrievalMode = Field(
         default="hybrid_rerank",
         description="vector | bm25 | hybrid | hybrid_rerank | advanced",
     )
-    use_query_expansion: Optional[bool] = Field(
+    use_query_expansion: bool | None = Field(
         default=None,
         description="Override query expansion / multi-query retrieval",
     )
-    use_hyde: Optional[bool] = Field(
+    use_hyde: bool | None = Field(
         default=None,
         description="Override Hypothetical Document Embeddings (HyDE)",
     )
-    max_context_tokens: Optional[int] = Field(
+    max_context_tokens: int | None = Field(
         default=None,
         ge=200,
         le=16000,
@@ -39,11 +40,11 @@ class Citation(BaseModel):
     paper_id: str
     paper_title: str
     authors: list[str] = []
-    year: Optional[int] = None
+    year: int | None = None
     section_heading: str
     section_path: str
-    page_start: Optional[int] = None
-    page_end: Optional[int] = None
+    page_start: int | None = None
+    page_end: int | None = None
     score: float
     excerpt: str
 
@@ -62,10 +63,10 @@ class RAGQueryResponse(BaseModel):
 
 class IndexPaperResponse(BaseModel):
     paper_id: str
-    title: Optional[str] = None
+    title: str | None = None
     status: str
     chunks_indexed: int
-    message: Optional[str] = None
+    message: str | None = None
 
 
 class IndexAllResponse(BaseModel):
@@ -91,7 +92,7 @@ class EvalQueryItem(BaseModel):
 class RetrievalEvalRequest(BaseModel):
     queries: list[EvalQueryItem] = Field(..., min_length=1)
     k: int = Field(default=5, ge=1, le=20)
-    paper_ids: Optional[list[str]] = None
+    paper_ids: list[str] | None = None
 
 
 class ExperimentMetrics(BaseModel):

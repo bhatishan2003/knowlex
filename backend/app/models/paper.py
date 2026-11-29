@@ -8,7 +8,6 @@ from datetime import datetime, timezone
 from sqlalchemy import (
     Column,
     DateTime,
-    Float,
     ForeignKey,
     Integer,
     String,
@@ -54,7 +53,9 @@ class Paper(Base):
 
     # Processing status
     status = Column(
-        String(32), nullable=False, default="uploaded",
+        String(32),
+        nullable=False,
+        default="uploaded",
         comment="uploaded | parsing | parsed | failed",
     )
     error_message = Column(Text, nullable=True)
@@ -66,11 +67,15 @@ class Paper(Base):
 
     # Relationships
     sections = relationship(
-        "Section", back_populates="paper", cascade="all, delete-orphan",
+        "Section",
+        back_populates="paper",
+        cascade="all, delete-orphan",
         order_by="Section.order_index",
     )
     references = relationship(
-        "Reference", back_populates="paper", cascade="all, delete-orphan",
+        "Reference",
+        back_populates="paper",
+        cascade="all, delete-orphan",
     )
 
     def __repr__(self) -> str:
@@ -112,11 +117,14 @@ class Section(Base):
     # Content
     content = Column(Text, nullable=True, comment="Full text content of this section")
     content_type = Column(
-        String(32), nullable=False, default="text",
+        String(32),
+        nullable=False,
+        default="text",
         comment="text | table | equation | figure_caption",
     )
     content_metadata = Column(
-        JSONB, nullable=True,
+        JSONB,
+        nullable=True,
         comment="Extra structured data: table cells, equation LaTeX, etc.",
     )
 
@@ -133,9 +141,7 @@ class Section(Base):
         single_parent=True,
     )
 
-    __table_args__ = (
-        UniqueConstraint("paper_id", "order_index", name="uq_section_order"),
-    )
+    __table_args__ = (UniqueConstraint("paper_id", "order_index", name="uq_section_order"),)
 
     def __repr__(self) -> str:
         return f"<Section(heading={self.heading!r}, level={self.level})>"

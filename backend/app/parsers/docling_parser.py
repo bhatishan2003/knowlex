@@ -40,16 +40,16 @@ class DoclingParser(BaseParser):
 
                 cls._converter = DocumentConverter()
                 logger.info("Docling DocumentConverter initialized successfully.")
-            except ImportError:
+            except ImportError as e:
                 raise ParsingError(
                     "Docling is not installed. Install it with: pip install docling",
                     parser_name="docling",
-                )
+                ) from e
             except Exception as e:
                 raise ParsingError(
                     f"Failed to initialize Docling: {e}",
                     parser_name="docling",
-                )
+                ) from e
         return cls._converter
 
     # ------------------------------------------------------------------
@@ -67,7 +67,7 @@ class DoclingParser(BaseParser):
         except ParsingError:
             raise
         except Exception as e:
-            raise ParsingError(f"Docling conversion failed: {e}", parser_name=self.name)
+            raise ParsingError(f"Docling conversion failed: {e}", parser_name=self.name) from e
 
         return self._build_parsed_paper(doc, file_path)
 
@@ -402,12 +402,11 @@ class DoclingParser(BaseParser):
                 )
                 sections.append(current)
                 order += 1
-            elif current is not None:
-                if line.strip():
-                    if current.content:
-                        current.content += "\n" + line
-                    else:
-                        current.content = line
+            elif current is not None and line.strip():
+                if current.content:
+                    current.content += "\n" + line
+                else:
+                    current.content = line
 
         return sections
 

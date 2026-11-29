@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
-
 from app.db.session import get_db
 from app.main import app
 from app.schemas.paper import BatchUploadResponse, UploadResult

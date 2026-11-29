@@ -46,18 +46,18 @@ class PyMuPDFParser(BaseParser):
                 )
         except ParsingError:
             raise
-        except FileNotFoundError:
-            raise ParsingError(f"File not found: {file_path}", parser_name=self.name)
+        except FileNotFoundError as e:
+            raise ParsingError(f"File not found: {file_path}", parser_name=self.name) from e
 
         try:
             doc = fitz.open(str(file_path))
         except Exception as e:
-            raise ParsingError(f"Failed to open PDF: {e}", parser_name=self.name)
+            raise ParsingError(f"Failed to open PDF: {e}", parser_name=self.name) from e
 
         try:
             return self._build_parsed_paper(doc)
         except Exception as e:
-            raise ParsingError(f"PyMuPDF extraction failed: {e}", parser_name=self.name)
+            raise ParsingError(f"PyMuPDF extraction failed: {e}", parser_name=self.name) from e
         finally:
             doc.close()
 
@@ -81,9 +81,7 @@ class PyMuPDFParser(BaseParser):
         paper.references = self._extract_references(all_blocks)
 
         # Raw text
-        paper.raw_text = "\n\n".join(
-            doc[page_num].get_text("text") for page_num in range(len(doc))
-        )
+        paper.raw_text = "\n\n".join(doc[page_num].get_text("text") for page_num in range(len(doc)))
 
         logger.info(
             "PyMuPDF extracted: title=%r, authors=%d, sections=%d, refs=%d, pages=%d",
@@ -121,28 +119,27 @@ class PyMuPDFParser(BaseParser):
                         if text:
                             block_texts.append(text)
                             size = span.get("size", 0)
-                            if size > max_font_size:
-                                max_font_size = size
+                            max_font_size = max(max_font_size, size)
                             font_name = span.get("font", "").lower()
                             if "bold" in font_name or "black" in font_name:
                                 is_bold = True
 
                 full_text = " ".join(block_texts).strip()
                 if full_text:
-                    blocks.append({
-                        "text": full_text,
-                        "page": page_num + 1,  # 1-indexed
-                        "font_size": max_font_size,
-                        "y0": y0,
-                        "x0": x0,
-                        "is_bold": is_bold,
-                    })
+                    blocks.append(
+                        {
+                            "text": full_text,
+                            "page": page_num + 1,  # 1-indexed
+                            "font_size": max_font_size,
+                            "y0": y0,
+                            "x0": x0,
+                            "is_bold": is_bold,
+                        }
+                    )
 
         return blocks
 
-    def _extract_metadata(
-        self, doc: fitz.Document, blocks: list[dict], paper: ParsedPaper
-    ) -> None:
+    def _extract_metadata(self, doc: fitz.Document, blocks: list[dict], paper: ParsedPaper) -> None:
         """Extract title, authors, abstract from the first page blocks."""
         if not blocks:
             return
@@ -304,11 +301,7 @@ class PyMuPDFParser(BaseParser):
 
             if in_refs:
                 # Stop at next major heading
-                if (
-                    block["is_bold"]
-                    and len(text) < 60
-                    and not re.match(r"^\[?\d+\]", text)
-                ):
+                if block["is_bold"] and len(text) < 60 and not re.match(r"^\[?\d+\]", text):
                     heading_check = text.lower().strip()
                     if heading_check not in ("references", "bibliography"):
                         break
