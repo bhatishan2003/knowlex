@@ -7,6 +7,7 @@ Handles duplicate detection, parser fallback, and error recovery.
 
 from __future__ import annotations
 
+import gc
 import shutil
 import uuid
 from pathlib import Path
@@ -205,6 +206,8 @@ async def upload_and_ingest_paper(
         await index_paper(paper_id, db)
     except Exception as e:
         logger.warning("Qdrant indexing skipped for %s: %s", paper_id, e)
+    finally:
+        gc.collect()
 
     return UploadResult(
         paper_id=paper_id,

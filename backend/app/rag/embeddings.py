@@ -9,6 +9,7 @@ Supports:
 
 from __future__ import annotations
 
+import gc
 from abc import ABC, abstractmethod
 
 import httpx
@@ -54,6 +55,7 @@ class FastEmbedEmbedder(BaseEmbedder):
             self._instances[self.model_name] = TextEmbedding(
                 model_name=self.model_name,
                 cache_dir=str(cache_dir),
+                threads=2,
             )
         return self._instances[self.model_name]
 
@@ -68,7 +70,10 @@ class FastEmbedEmbedder(BaseEmbedder):
         if not texts:
             return []
         model = self._get_model()
-        return [vec.tolist() for vec in model.embed(texts)]
+        # Small micro-batches (16) keep ONNXRuntime RAM low on 7-8 GB laptops
+        vectors = [vec.tolist() for vec in model.embed(texts, batch_size=16)]
+        gc.collect()
+        return vectors
 
 
 class OpenAIEmbedder(BaseEmbedder):

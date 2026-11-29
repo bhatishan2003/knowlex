@@ -3,6 +3,7 @@ services:
     image: postgres:16-alpine
     container_name: knowlex-db
     restart: unless-stopped
+    mem_limit: 256m
     environment:
       POSTGRES_USER: knowlex
       POSTGRES_PASSWORD: knowlex_dev_pass
@@ -21,6 +22,7 @@ services:
     image: qdrant/qdrant:latest
     container_name: knowlex-qdrant
     restart: unless-stopped
+    mem_limit: 512m
     ports:
       - "6333:6333"
       - "6334:6334"
