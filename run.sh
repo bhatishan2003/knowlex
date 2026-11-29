@@ -50,6 +50,12 @@ if [ "${1:-}" = "ui" ]; then
     exec streamlit run "$ROOT_DIR/frontend/app.py" --server.port "$UI_PORT" --server.headless true
 fi
 
+if [ "${1:-}" = "seed" ]; then
+    shift
+    info "Seeding Knowlex with curated AI/ML/LLM/RAG papers..."
+    exec python "$ROOT_DIR/scripts/seed_papers.py" "$@"
+fi
+
 # 4. Start PostgreSQL via Docker if not already accepting connections
 check_postgres() {
     python3 -c "
@@ -138,4 +144,8 @@ info "Starting Knowlex API server at http://localhost:${PORT}"
 info "Swagger docs: http://localhost:${PORT}/docs"
 
 cd "$BACKEND_DIR"
-exec uvicorn app.main:app --reload --host "$HOST" --port "$PORT"
+if [ "${RELOAD:-0}" = "1" ]; then
+    exec uvicorn app.main:app --reload --reload-dir app --host "$HOST" --port "$PORT"
+else
+    exec uvicorn app.main:app --host "$HOST" --port "$PORT"
+fi

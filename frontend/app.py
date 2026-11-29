@@ -198,7 +198,19 @@ with st.sidebar:
 
     st.divider()
     st.subheader("RAG Settings")
+    retrieval_mode = st.selectbox(
+        "Retrieval Strategy",
+        options=["hybrid", "hybrid_rerank", "advanced", "vector", "bm25"],
+        format_func=lambda m: {
+            "hybrid": "Hybrid (Vector + BM25 + RRF) — Fast & Low RAM",
+            "hybrid_rerank": "Hybrid + Cross-Encoder Reranker (~500MB extra RAM)",
+            "advanced": "Full Advanced (Multi-Query + HyDE + Hybrid + Rerank)",
+            "vector": "Semantic Vector Search Only",
+            "bm25": "BM25 Keyword Search Only",
+        }[m],
+    )
     top_k = st.slider("Chunks to Retrieve (Top-K)", min_value=1, max_value=15, value=5)
+    max_context_tokens = st.slider("Context Token Budget", min_value=500, max_value=6000, value=3000, step=250)
 
     paper_options = {f"{p['title'][:45]} ({p['paper_id']})": p["paper_id"] for p in papers_list}
     selected_labels = st.multiselect(
@@ -219,8 +231,13 @@ with st.sidebar:
 # Main Tabs
 # ---------------------------------------------------------------------------
 
-tab_chat, tab_library, tab_ingest = st.tabs(
-    ["💬 Ask Research Assistant", "🗂️ Paper Library & Structure", "📥 Upload & Bulk Ingest"]
+tab_chat, tab_library, tab_ingest, tab_eval = st.tabs(
+    [
+        "💬 Ask Research Assistant",
+        "🗂️ Paper Library & Structure",
+        "📥 Upload & Bulk Ingest",
+        "📊 Retrieval Evaluation",
+    ]
 )
 
 # === TAB 1: Interactive RAG Chat ===
@@ -252,7 +269,14 @@ with tab_chat:
             st.markdown(normalize_latex(msg["content"]))
             if msg["role"] == "assistant":
                 if msg.get("model_used"):
-                    st.caption(f"Model: `{msg['model_used']}`")
+                    st.caption(
+                        f"Model: `{msg['model_used']}` • Strategy: `{msg.get('retrieval_mode', 'hybrid_rerank')}`"
+                        + (" • HyDE: `on`" if msg.get("hyde_used") else "")
+                    )
+                if len(msg.get("sub_queries") or []) > 1:
+                    with st.expander("🔍 Expanded Sub-Queries", expanded=False):
+                        for sq in msg["sub_queries"]:
+                            st.markdown(f"- {sq}")
                 render_citations(msg.get("citations", []), key_prefix=f"hist_{msg_idx}")
 
     # Chat input
@@ -273,14 +297,27 @@ with tab_chat:
                         "paper_ids": filter_paper_ids,
                         "year_min": year_min,
                         "year_max": year_max,
+                        "retrieval_mode": retrieval_mode,
+                        "max_context_tokens": max_context_tokens,
                     }
                     res = api_post("/api/v1/rag/ask", json=payload, timeout=120.0)
                     answer = res.get("answer", "")
                     model_used = res.get("model_used", "unknown")
                     citations = res.get("citations", [])
+                    sub_queries = res.get("sub_queries", [])
+                    hyde_used = res.get("hyde_used", False)
+                    ctx_stats = res.get("context_stats", {})
 
                     st.markdown(normalize_latex(answer))
-                    st.caption(f"Model: `{model_used}`")
+                    st.caption(
+                        f"Model: `{model_used}` • Strategy: `{res.get('retrieval_mode', retrieval_mode)}`"
+                        + (" • HyDE: `on`" if hyde_used else "")
+                        + (f" • Context: `{ctx_stats.get('estimated_tokens', '?')} tokens`" if ctx_stats else "")
+                    )
+                    if len(sub_queries) > 1:
+                        with st.expander("🔍 Expanded Sub-Queries", expanded=False):
+                            for sq in sub_queries:
+                                st.markdown(f"- {sq}")
                     render_citations(
                         citations,
                         key_prefix=f"live_{len(st.session_state['messages'])}",
@@ -291,6 +328,9 @@ with tab_chat:
                             "role": "assistant",
                             "content": answer,
                             "model_used": model_used,
+                            "retrieval_mode": res.get("retrieval_mode", retrieval_mode),
+                            "sub_queries": sub_queries,
+                            "hyde_used": hyde_used,
                             "citations": citations,
                         }
                     )
@@ -469,3 +509,60 @@ with tab_ingest:
                         st.write(f"- **{item['status']}**: {item['title']} (`{item['paper_id']}`) — {item['message']}")
                 except Exception as exc:
                     st.error(f"arXiv ingestion failed: {exc}")
+
+
+# === TAB 4: Retrieval Evaluation ===
+with tab_eval:
+    st.header("Advanced Retrieval Evaluation")
+    st.caption(
+        "Benchmark Recall@K, Precision@K, MRR, and nDCG@K across all 5 progressive "
+        "retrieval configurations (Vector, BM25, Hybrid RRF, Hybrid + Rerank, Full Advanced)."
+    )
+
+    eval_k = st.slider("Evaluation Cutoff (K)", min_value=1, max_value=15, value=5, key="eval_k")
+    default_eval_text = (
+        "How does Scaled Dot-Product Attention work? | attention, softmax, query, key\n"
+        "What is Multi-Head Attention? | multi-head, attention, heads, projection"
+    )
+    eval_input = st.text_area(
+        "Evaluation Queries (one per line: `query | keyword1, keyword2`)",
+        value=default_eval_text,
+        height=130,
+    )
+
+    if st.button("🚀 Run 5-Experiment Evaluation", use_container_width=True):
+        parsed_queries = []
+        for line in eval_input.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            if "|" in line:
+                q_part, kw_part = line.split("|", 1)
+                kws = [k.strip() for k in kw_part.split(",") if k.strip()]
+            else:
+                q_part, kws = line, []
+            parsed_queries.append(
+                {
+                    "query": q_part.strip(),
+                    "relevant_paper_ids": filter_paper_ids or [],
+                    "relevant_keywords": kws,
+                }
+            )
+
+        if not parsed_queries:
+            st.warning("Please enter at least one evaluation query.")
+        else:
+            with st.spinner("Running Experiments 1–5..."):
+                try:
+                    res = api_post(
+                        "/api/v1/rag/evaluate",
+                        json={
+                            "k": eval_k,
+                            "queries": parsed_queries,
+                            "paper_ids": filter_paper_ids,
+                        },
+                        timeout=300.0,
+                    )
+                    st.dataframe(res["experiments"], use_container_width=True, hide_index=True)
+                except Exception as exc:
+                    st.error(f"Evaluation failed: {exc}")
