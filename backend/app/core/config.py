@@ -50,6 +50,13 @@ class Settings(BaseSettings):
     CHUNK_OVERLAP: int = 150
     RAG_TOP_K: int = 5
 
+    # Phase 4: Advanced RAG (Hybrid Search, Reranking, Query Transform, Context Mgmt)
+    RERANKER_MODEL: str = "BAAI/bge-reranker-base"
+    RERANK_CANDIDATE_K: int = 20
+    RRF_K: int = 60
+    MAX_CONTEXT_TOKENS: int = 3000
+    DEFAULT_RETRIEVAL_MODE: str = "hybrid"  # vector | bm25 | hybrid | hybrid_rerank | advanced
+
     # LLM Generation
     LLM_PROVIDER: str = "auto"  # auto | groq | openai | gemini | ollama | extractive
     LLM_MODEL: str = "gpt-4o-mini"

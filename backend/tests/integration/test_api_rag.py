@@ -112,3 +112,39 @@ class TestRAGEndpoints:
                 )
         assert resp.status_code == 201
         assert resp.json()["successful"] == 2
+
+    async def test_evaluate_endpoint(self, client_with_mock_db: httpx.AsyncClient):
+        from app.schemas.rag import ExperimentMetrics
+
+        mock_metrics = [
+            ExperimentMetrics(
+                experiment="Experiment 1",
+                configuration="Vector search",
+                recall_at_k=0.6,
+                precision_at_k=0.4,
+                mrr=0.5,
+                ndcg_at_k=0.55,
+                avg_latency_ms=12.5,
+            )
+        ]
+        with patch(
+            "app.rag.evaluation.run_retrieval_experiments",
+            new=AsyncMock(return_value=mock_metrics),
+        ):
+            async with client_with_mock_db as client:
+                resp = await client.post(
+                    "/api/v1/rag/evaluate",
+                    json={
+                        "k": 5,
+                        "queries": [
+                            {
+                                "query": "How does FlashAttention work?",
+                                "relevant_keywords": ["FlashAttention"],
+                            }
+                        ],
+                    },
+                )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["num_queries"] == 1
+        assert data["experiments"][0]["experiment"] == "Experiment 1"

@@ -155,7 +155,7 @@ class TestPromptAndLLM:
 class TestRAGPipeline:
     async def test_ask_question_end_to_end_mocked(self):
         mock_embedder = MagicMock()
-        mock_embedder.embed_query.return_value = [0.1, 0.2, 0.3]
+        mock_embedder.embed_texts.return_value = [[0.1, 0.2, 0.3]]
 
         mock_chunks = [
             RetrievedChunk(
@@ -176,19 +176,24 @@ class TestRAGPipeline:
         ]
         mock_store = MagicMock()
         mock_store.search.return_value = mock_chunks
+        mock_store.scroll_chunks.return_value = mock_chunks
 
         with (
             patch("app.rag.pipeline.get_embedder", return_value=mock_embedder),
             patch("app.rag.pipeline.QdrantVectorStore", return_value=mock_store),
             patch("app.rag.pipeline.generate_answer", new=AsyncMock(return_value=("Answer [1].", "groq:openai/gpt-oss-120b"))),
         ):
-            res = await pipeline.ask_question("  How does   attention work?  ", top_k=3)
+            res = await pipeline.ask_question(
+                "  How does   attention work?  ",
+                top_k=3,
+                retrieval_mode="hybrid",
+            )
 
         assert res["processed_query"] == "How does attention work?"
         assert len(res["citations"]) == 1
         assert res["citations"][0]["paper_id"] == "paper_001"
         assert res["citations"][0]["page_start"] == 3
-        mock_embedder.embed_query.assert_called_once_with("How does attention work?")
+        mock_embedder.embed_texts.assert_called_once_with(["How does attention work?"])
         mock_store.search.assert_called_once()
 
 

@@ -209,6 +209,59 @@ class QdrantVectorStore:
         )
         logger.info("Deleted Qdrant chunks for paper_id=%r", paper_id)
 
+    def scroll_chunks(
+        self,
+        paper_ids: list[str] | None = None,
+        year_min: int | None = None,
+        year_max: int | None = None,
+        limit: int = 2000,
+    ) -> list[RetrievedChunk]:
+        """Scroll stored chunks from Qdrant for BM25 keyword indexing."""
+        collections = self.client.get_collections().collections
+        if self.collection_name not in {c.name for c in collections}:
+            return []
+
+        must_conditions = []
+        if paper_ids:
+            must_conditions.append(
+                FieldCondition(key="paper_id", match=MatchAny(any=paper_ids))
+            )
+        if year_min is not None or year_max is not None:
+            must_conditions.append(
+                FieldCondition(key="year", range=Range(gte=year_min, lte=year_max))
+            )
+        scroll_filter = Filter(must=must_conditions) if must_conditions else None
+
+        points, _next_offset = self.client.scroll(
+            collection_name=self.collection_name,
+            scroll_filter=scroll_filter,
+            limit=limit,
+            with_payload=True,
+            with_vectors=False,
+        )
+
+        chunks: list[RetrievedChunk] = []
+        for hit in points:
+            payload = hit.payload or {}
+            chunks.append(
+                RetrievedChunk(
+                    chunk_id=str(hit.id),
+                    score=0.0,
+                    paper_id=str(payload.get("paper_id", "")),
+                    paper_title=str(payload.get("paper_title", "")),
+                    authors=list(payload.get("authors") or []),
+                    year=payload.get("year"),
+                    section_heading=str(payload.get("section_heading", "")),
+                    section_path=str(payload.get("section_path", "")),
+                    section_number=payload.get("section_number"),
+                    content_type=str(payload.get("content_type", "text")),
+                    page_start=payload.get("page_start"),
+                    page_end=payload.get("page_end"),
+                    text=str(payload.get("text", "")),
+                )
+            )
+        return chunks
+
     def get_stats(self) -> dict:
         """Return collection status and vector count."""
         collections = self.client.get_collections().collections
