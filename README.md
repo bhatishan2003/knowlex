@@ -1,6 +1,7 @@
 # Knowlex — Research Paper Ingestion & Advanced RAG System
 
 [![CI](https://github.com/bhatishan2003/knowlex/actions/workflows/ci.yml/badge.svg)](https://github.com/bhatishan2003/knowlex/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/bhatishan2003/knowlex/graph/badge.svg)](https://codecov.io/gh/bhatishan2003/knowlex)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Qdrant](https://img.shields.io/badge/Qdrant-Vector%20DB-DC244C.svg)](https://qdrant.tech/)

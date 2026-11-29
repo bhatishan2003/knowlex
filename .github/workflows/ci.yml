@@ -53,6 +53,12 @@ jobs:
           python -m py_compile frontend/app.py scripts/seed_papers.py
           bash -n run.sh
 
-      - name: Run pytest suite
+      - name: Run pytest suite with coverage
         working-directory: backend
-        run: python -m pytest tests/ -v
+        run: python -m pytest tests/ -v --cov=app --cov-report=term-missing --cov-report=xml
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        with:
+          files: backend/coverage.xml
+          fail_ci_if_error: false
