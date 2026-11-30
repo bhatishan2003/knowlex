@@ -8,6 +8,9 @@ when no LLM API key is configured.
 
 from __future__ import annotations
 
+import json
+import re
+
 import httpx
 
 from app.core.config import get_settings
@@ -55,6 +58,84 @@ def construct_rag_prompt(question: str, chunks: list[RetrievedChunk]) -> tuple[s
         f"Provide a clear, accurate, well-structured answer with inline citations [1], [2], etc."
     )
     return SYSTEM_PROMPT, user_prompt
+
+
+async def call_llm_text(
+    system_prompt: str,
+    user_prompt: str,
+    temperature: float = 0.2,
+) -> tuple[str | None, str]:
+    """
+    Call the configured LLM provider (Groq, OpenAI, Gemini, Ollama).
+    Returns (response_text, model_label), or (None, "extractive-fallback") if no LLM is configured.
+    """
+    settings = get_settings()
+    provider = settings.LLM_PROVIDER.lower()
+
+    if provider == "auto":
+        if settings.GROQ_API_KEY:
+            provider = "groq"
+        elif settings.OPENAI_API_KEY:
+            provider = "openai"
+        elif settings.GEMINI_API_KEY:
+            provider = "gemini"
+        else:
+            return None, "extractive-fallback"
+
+    if provider == "groq" and settings.GROQ_API_KEY:
+        text = await _call_openai_compatible(
+            url="https://api.groq.com/openai/v1/chat/completions",
+            api_key=settings.GROQ_API_KEY,
+            model=settings.GROQ_MODEL,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            temperature=temperature,
+        )
+        return text, f"groq:{settings.GROQ_MODEL}"
+
+    if provider == "openai" and settings.OPENAI_API_KEY:
+        text = await _call_openai_compatible(
+            url="https://api.openai.com/v1/chat/completions",
+            api_key=settings.OPENAI_API_KEY,
+            model=settings.LLM_MODEL,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            temperature=temperature,
+        )
+        return text, f"openai:{settings.LLM_MODEL}"
+
+    if provider == "gemini" and settings.GEMINI_API_KEY:
+        model = settings.LLM_MODEL if "gemini" in settings.LLM_MODEL else "gemini-2.0-flash"
+        text = await _call_gemini(settings.GEMINI_API_KEY, model, system_prompt, user_prompt)
+        return text, f"gemini:{model}"
+
+    if provider == "ollama":
+        text = await _call_ollama(
+            settings.OLLAMA_BASE_URL, settings.OLLAMA_MODEL, system_prompt, user_prompt
+        )
+        return text, f"ollama:{settings.OLLAMA_MODEL}"
+
+    return None, "extractive-fallback"
+
+
+def extract_json_from_llm(raw: str | None) -> dict | list | None:
+    """Best-effort JSON extraction from an LLM response (handles ```json fences)."""
+    if not raw:
+        return None
+    cleaned = raw.strip()
+    fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)```", cleaned)
+    if fence_match:
+        cleaned = fence_match.group(1).strip()
+    try:
+        return json.loads(cleaned)
+    except Exception:
+        obj_match = re.search(r"(\{[\s\S]*\}|\[[\s\S]*\])", cleaned)
+        if obj_match:
+            try:
+                return json.loads(obj_match.group(1))
+            except Exception:
+                return None
+    return None
 
 
 async def generate_answer(question: str, chunks: list[RetrievedChunk]) -> tuple[str, str]:
@@ -127,7 +208,12 @@ async def generate_answer(question: str, chunks: list[RetrievedChunk]) -> tuple[
 
 
 async def _call_openai_compatible(
-    url: str, api_key: str, model: str, system_prompt: str, user_prompt: str
+    url: str,
+    api_key: str,
+    model: str,
+    system_prompt: str,
+    user_prompt: str,
+    temperature: float = 0.2,
 ) -> str:
     async with httpx.AsyncClient(timeout=60.0) as client:
         resp = await client.post(
@@ -139,7 +225,7 @@ async def _call_openai_compatible(
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
                 ],
-                "temperature": 0.2,
+                "temperature": temperature,
             },
         )
         resp.raise_for_status()
