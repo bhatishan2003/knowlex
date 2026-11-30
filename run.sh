@@ -45,9 +45,13 @@ if [ "${1:-}" = "test" ]; then
 fi
 
 if [ "${1:-}" = "ui" ]; then
-    UI_PORT="${UI_PORT:-8501}"
-    info "Starting Knowlex Streamlit UI at http://localhost:${UI_PORT}"
-    exec streamlit run "$ROOT_DIR/frontend/app.py" --server.port "$UI_PORT" --server.headless true
+    info "Starting Knowlex React UI at http://localhost:5173"
+    cd "$ROOT_DIR/frontend"
+    if [ ! -d "node_modules" ]; then
+        info "Installing React dependencies..."
+        npm install
+    fi
+    exec npm run dev
 fi
 
 if [ "${1:-}" = "seed" ]; then
