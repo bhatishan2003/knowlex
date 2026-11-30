@@ -234,9 +234,11 @@ with st.sidebar:
 # Main Tabs
 # ---------------------------------------------------------------------------
 
-tab_chat, tab_library, tab_ingest, tab_eval = st.tabs(
+tab_chat, tab_intel, tab_discovery, tab_library, tab_ingest, tab_eval = st.tabs(
     [
         "💬 Ask Research Assistant",
+        "🧠 Research Intelligence",
+        "🔭 Literature & Discovery",
         "🗂️ Paper Library & Structure",
         "📥 Upload & Bulk Ingest",
         "📊 Retrieval Evaluation",
@@ -580,3 +582,295 @@ with tab_eval:
                     st.dataframe(res["experiments"], use_container_width=True, hide_index=True)
                 except Exception as exc:
                     st.error(f"Evaluation failed: {exc}")
+
+
+def _render_mermaid(mermaid_code: str, height: int = 340) -> None:
+    """Render a Mermaid diagram cleanly inside Streamlit."""
+    import streamlit.components.v1 as components
+
+    escaped = mermaid_code.replace("`", "\\`")
+    html = f"""
+    <div class="mermaid" style="background:#ffffff;padding:12px;border-radius:8px;">
+    {escaped}
+    </div>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({{ startOnLoad: true, theme: 'default' }});
+    </script>
+    """
+    components.html(html, height=height, scrolling=True)
+
+
+# === TAB: Research Intelligence (Phase 5) ===
+with tab_intel:
+    st.header("Research Intelligence (Phase 5)")
+    if not papers_list:
+        st.info("Ingest at least one paper first to use Research Intelligence features.")
+    else:
+        intel_sub1, intel_sub2, intel_sub3, intel_sub4 = st.tabs(
+            [
+                "🔬 12-Dimension Analyzer",
+                "⚖️ Multi-Paper Comparison",
+                "∑ Mathematical Explainer",
+                "🧩 Architecture Visualizer",
+            ]
+        )
+
+        id_map = {p["paper_id"]: f"{p['title']} ({p['paper_id']})" for p in papers_list}
+        all_pids = list(id_map.keys())
+
+        # 5.1 Individual Paper Analyzer
+        with intel_sub1:
+            col_a, col_b = st.columns([3, 1])
+            with col_a:
+                chosen_pid = st.selectbox(
+                    "Select Paper to Analyze",
+                    options=all_pids,
+                    format_func=lambda x: id_map[x],
+                    key="intel_analyze_pid",
+                )
+            with col_b:
+                force_reanalyze = st.checkbox("Force refresh", value=False)
+
+            if st.button("Analyze Selected Paper", key="btn_analyze_one"):
+                with st.spinner("Extracting 12 analytical dimensions..."):
+                    try:
+                        res = api_post(
+                            f"/api/v1/intelligence/analyze/{chosen_pid}?force={str(force_reanalyze).lower()}",
+                            timeout=120.0,
+                        )
+                        st.caption(f"Model: `{res['model_used']}`")
+                        for field_name, val in res["analysis"].items():
+                            label = field_name.replace("_", " ").title()
+                            st.markdown(f"**{label}**")
+                            st.write(val)
+                            st.divider()
+                    except Exception as exc:
+                        st.error(f"Analysis failed: {exc}")
+
+        # 5.2 Multi-Paper Comparison
+        with intel_sub2:
+            compare_pids = st.multiselect(
+                "Select 2 or more papers to compare",
+                options=all_pids,
+                default=all_pids[:2] if len(all_pids) >= 2 else all_pids,
+                format_func=lambda x: id_map[x],
+                key="intel_compare_pids",
+            )
+            compare_focus = st.text_input(
+                "Comparison Focus (optional)",
+                placeholder="e.g. Architecture, attention mechanism, and training objective",
+            )
+            if st.button("Compare Papers", disabled=len(compare_pids) < 2, key="btn_compare"):
+                with st.spinner("Comparing papers across dimensions..."):
+                    try:
+                        res = api_post(
+                            "/api/v1/intelligence/compare",
+                            json={"paper_ids": compare_pids, "focus": compare_focus or None},
+                            timeout=180.0,
+                        )
+                        table_rows = []
+                        for row in res.get("comparison_table", []):
+                            entry = {"Property": row["property"]}
+                            for pid in compare_pids:
+                                title_short = (res["paper_titles"].get(pid) or pid)[:30]
+                                entry[title_short] = row["values"].get(pid, "—")
+                            table_rows.append(entry)
+                        if table_rows:
+                            st.dataframe(table_rows, use_container_width=True, hide_index=True)
+                        if res.get("experimental_caveats"):
+                            st.warning(f"**Experimental Caveats:** {res['experimental_caveats']}")
+                        if res.get("synthesis"):
+                            st.markdown("**Comparative Synthesis**")
+                            st.write(res["synthesis"])
+                    except Exception as exc:
+                        st.error(f"Comparison failed: {exc}")
+
+        # 5.3 Mathematical Explainer
+        with intel_sub3:
+            math_pid = st.selectbox(
+                "Select Paper",
+                options=all_pids,
+                format_func=lambda x: id_map[x],
+                key="intel_math_pid",
+            )
+            custom_formula = st.text_input(
+                "Specific Formula / LaTeX (optional — leave blank to auto-extract)",
+                placeholder="e.g. Attention(Q, K, V) = softmax(QK^T / sqrt(d_k))V",
+            )
+            math_focus = st.text_input(
+                "Focus (optional)",
+                placeholder="e.g. scaling factor, cross-entropy loss, gradient intuition",
+            )
+            if st.button("Explain Mathematics", key="btn_math"):
+                with st.spinner("Extracting formulas & generating derivation..."):
+                    try:
+                        res = api_post(
+                            "/api/v1/intelligence/math-explain",
+                            json={
+                                "paper_id": math_pid,
+                                "formula": custom_formula or None,
+                                "focus": math_focus or None,
+                            },
+                            timeout=120.0,
+                        )
+                        if res.get("formulas_extracted"):
+                            with st.expander("Extracted Formulas", expanded=True):
+                                for f in res["formulas_extracted"]:
+                                    st.code(f)
+                        st.markdown(normalize_latex(res["explanation"]))
+                        st.caption(f"Model: `{res['model_used']}`")
+                    except Exception as exc:
+                        st.error(f"Math explanation failed: {exc}")
+
+        # 5.4 Architecture Visualizer
+        with intel_sub4:
+            arch_pid = st.selectbox(
+                "Select Paper",
+                options=all_pids,
+                format_func=lambda x: id_map[x],
+                key="intel_arch_pid",
+            )
+            if st.button("Generate Architecture Diagram", key="btn_arch"):
+                with st.spinner("Building Mermaid architecture diagram..."):
+                    try:
+                        res = api_get(
+                            f"/api/v1/intelligence/architecture/{arch_pid}", timeout=120.0
+                        )
+                        if res.get("summary"):
+                            st.info(res["summary"])
+                        _render_mermaid(res["mermaid_diagram"])
+                        with st.expander("Mermaid Source"):
+                            st.code(res["mermaid_diagram"], language="mermaid")
+                    except Exception as exc:
+                        st.error(f"Diagram generation failed: {exc}")
+
+
+# === TAB: Literature Review & Discovery (Phase 6) ===
+with tab_discovery:
+    st.header("Literature Review & Research Discovery (Phase 6)")
+    disc_sub1, disc_sub2, disc_sub3, disc_sub4 = st.tabs(
+        [
+            "📝 Literature Review",
+            "📅 Research Timeline",
+            "📈 Trend Analysis",
+            "🔎 Research Gaps",
+        ]
+    )
+
+    # 6.1 Literature Review Generator
+    with disc_sub1:
+        lit_topic = st.text_input(
+            "Research Question or Topic",
+            value="Evolution of Attention Mechanisms and Retrieval-Augmented Generation",
+        )
+        lit_k = st.slider("Context Passages to Synthesize", 4, 20, 10, key="lit_k")
+        if st.button("Generate Literature Review", key="btn_lit_review"):
+            with st.spinner("Synthesizing 7-section literature review..."):
+                try:
+                    res = api_post(
+                        "/api/v1/discovery/literature-review",
+                        json={"topic": lit_topic, "paper_ids": filter_paper_ids, "top_k": lit_k},
+                        timeout=180.0,
+                    )
+                    st.caption(
+                        f"Papers included: `{res['papers_included']}` • Model: `{res['model_used']}`"
+                    )
+                    secs = res["sections"]
+                    for sec_key in (
+                        "introduction",
+                        "historical_development",
+                        "existing_approaches",
+                        "comparison_of_methodologies",
+                        "limitations_of_existing_research",
+                        "current_research_directions",
+                        "conclusion",
+                    ):
+                        st.subheader(sec_key.replace("_", " ").title())
+                        st.markdown(normalize_latex(secs.get(sec_key, "")))
+                    if res.get("citations"):
+                        with st.expander(f"References ({len(res['citations'])})"):
+                            for c in res["citations"]:
+                                st.markdown(
+                                    f"[{c['citation_index']}] **{c['title']}** "
+                                    f"({c.get('year') or 'n.d.'}) — {c.get('section_path', '')}"
+                                )
+                except Exception as exc:
+                    st.error(f"Literature review failed: {exc}")
+
+    # 6.2 Research Timeline
+    with disc_sub2:
+        tl_topic = st.text_input("Filter timeline by topic (optional)", key="tl_topic")
+        if st.button("Load Research Timeline", key="btn_timeline"):
+            try:
+                res = api_get(
+                    "/api/v1/discovery/timeline",
+                    params={
+                        "topic": tl_topic or None,
+                        "year_min": year_min,
+                        "year_max": year_max,
+                    },
+                )
+                if not res.get("entries"):
+                    st.info("No matching papers found.")
+                for entry in res.get("entries", []):
+                    yr = entry.get("year") or "Year Unknown"
+                    st.markdown(f"### {yr} — {entry['title']}")
+                    st.caption(
+                        f"`{entry['paper_id']}` • Authors: {', '.join(entry.get('authors') or ['Unknown'])}"
+                    )
+                    if entry.get("contributions"):
+                        st.write(entry["contributions"])
+                    st.divider()
+            except Exception as exc:
+                st.error(f"Timeline failed: {exc}")
+
+    # 6.3 Trend Analysis
+    with disc_sub3:
+        if st.button("Analyze Collection Trends", key="btn_trends"):
+            with st.spinner("Analyzing architectures, datasets, and metrics..."):
+                try:
+                    res = api_get(
+                        "/api/v1/discovery/trends",
+                        params={"year_min": year_min, "year_max": year_max},
+                        timeout=120.0,
+                    )
+                    st.info(res.get("emerging_summary", ""))
+                    c1, c2, c3 = st.columns(3)
+                    with c1:
+                        st.subheader("Top Architectures")
+                        st.dataframe(res.get("top_architectures", []), hide_index=True)
+                    with c2:
+                        st.subheader("Top Datasets")
+                        st.dataframe(res.get("top_datasets", []), hide_index=True)
+                    with c3:
+                        st.subheader("Top Metrics")
+                        st.dataframe(res.get("top_metrics", []), hide_index=True)
+                except Exception as exc:
+                    st.error(f"Trend analysis failed: {exc}")
+
+    # 6.4 Research Gap Identification
+    with disc_sub4:
+        gap_topic = st.text_input("Topic focus for gap analysis (optional)", key="gap_topic")
+        if st.button("Identify Research Gaps", key="btn_gaps"):
+            with st.spinner("Extracting recurring limitations & underexplored combinations..."):
+                try:
+                    res = api_post(
+                        "/api/v1/discovery/gaps",
+                        json={"topic": gap_topic or None, "paper_ids": filter_paper_ids},
+                        timeout=180.0,
+                    )
+                    st.warning(res.get("disclaimer", ""))
+                    if res.get("recurring_challenges"):
+                        st.subheader("Recurring Challenges")
+                        for ch in res["recurring_challenges"]:
+                            st.markdown(f"- {ch}")
+                    for g in res.get("gaps", []):
+                        with st.expander(g["gap_title"], expanded=True):
+                            st.write(g["description"])
+                            st.markdown(f"**Proposed Direction:** {g['proposed_direction']}")
+                            st.caption(
+                                f"Supporting Papers: {', '.join(g.get('supporting_papers') or [])}"
+                            )
+                except Exception as exc:
+                    st.error(f"Gap analysis failed: {exc}")
