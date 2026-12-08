@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="$ROOT_DIR/backend"
+FRONTEND_DIR="$ROOT_DIR/frontend"
 VENV_DIR="$ROOT_DIR/.venv"
 
 # Colors for output
@@ -140,16 +141,57 @@ else
     info "Qdrant is already running on port 6333."
 fi
 
-# 5. Start FastAPI server
+# 5. Start FastAPI backend (and React frontend unless mode is 'api')
 HOST="${HOST:-0.0.0.0}"
 PORT="${PORT:-8000}"
 
+start_uvicorn() {
+    cd "$BACKEND_DIR"
+    if [ "${RELOAD:-0}" = "1" ]; then
+        uvicorn app.main:app --reload --reload-dir app --host "$HOST" --port "$PORT"
+    else
+        uvicorn app.main:app --host "$HOST" --port "$PORT"
+    fi
+}
+
+if [ "${1:-}" = "api" ]; then
+    info "Starting Knowlex API server at http://localhost:${PORT}"
+    info "Swagger docs: http://localhost:${PORT}/docs"
+    cd "$BACKEND_DIR"
+    if [ "${RELOAD:-0}" = "1" ]; then
+        exec uvicorn app.main:app --reload --reload-dir app --host "$HOST" --port "$PORT"
+    else
+        exec uvicorn app.main:app --host "$HOST" --port "$PORT"
+    fi
+fi
+
+BACKEND_PID=""
+FRONTEND_PID=""
+
+cleanup() {
+    info "Shutting down Knowlex services..."
+    [ -n "$FRONTEND_PID" ] && kill "$FRONTEND_PID" 2>/dev/null || true
+    [ -n "$BACKEND_PID" ] && kill "$BACKEND_PID" 2>/dev/null || true
+    wait 2>/dev/null || true
+}
+trap cleanup INT TERM EXIT
+
 info "Starting Knowlex API server at http://localhost:${PORT}"
 info "Swagger docs: http://localhost:${PORT}/docs"
+start_uvicorn &
+BACKEND_PID=$!
 
-cd "$BACKEND_DIR"
-if [ "${RELOAD:-0}" = "1" ]; then
-    exec uvicorn app.main:app --reload --reload-dir app --host "$HOST" --port "$PORT"
+if command -v npm >/dev/null 2>&1 && [ -d "$FRONTEND_DIR" ]; then
+    cd "$FRONTEND_DIR"
+    if [ ! -d "node_modules" ]; then
+        info "Installing React dependencies..."
+        npm install
+    fi
+    info "Starting Knowlex React UI at http://localhost:5173"
+    npm run dev &
+    FRONTEND_PID=$!
+    wait -n "$BACKEND_PID" "$FRONTEND_PID"
 else
-    exec uvicorn app.main:app --host "$HOST" --port "$PORT"
+    warn "npm not found or frontend/ missing; running backend only."
+    wait "$BACKEND_PID"
 fi
