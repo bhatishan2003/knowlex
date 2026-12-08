@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   BarChart3,
   BookOpen,
+  Bot,
   Brain,
   Compass,
   FolderOpen,
@@ -9,6 +10,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { api } from "./api";
+import { AgentsView } from "./components/AgentsView";
 import { ChatView } from "./components/ChatView";
 import { DiscoveryView } from "./components/DiscoveryView";
 import { EvalView } from "./components/EvalView";
@@ -16,7 +18,7 @@ import { IntelligenceView } from "./components/IntelligenceView";
 import { LibraryView } from "./components/LibraryView";
 import type { PaperSummary } from "./types";
 
-type Tab = "chat" | "intelligence" | "discovery" | "library" | "eval";
+type Tab = "chat" | "agents" | "intelligence" | "discovery" | "library" | "eval";
 
 export function App() {
   const [tab, setTab] = useState<Tab>("chat");
@@ -64,6 +66,7 @@ export function App() {
           {(
             [
               ["chat", "Research Chat", MessageSquare],
+              ["agents", "Research Agents", Bot],
               ["intelligence", "Intelligence", Brain],
               ["discovery", "Literature & Discovery", Compass],
               ["library", "Paper Library", FolderOpen],
@@ -103,6 +106,7 @@ export function App() {
 
       <main className="main-area">
         {tab === "chat" && <ChatView papers={papers} />}
+        {tab === "agents" && <AgentsView papers={papers} />}
         {tab === "intelligence" && <IntelligenceView papers={papers} />}
         {tab === "discovery" && <DiscoveryView />}
         {tab === "library" && <LibraryView papers={papers} onRefresh={refresh} />}

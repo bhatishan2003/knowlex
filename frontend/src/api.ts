@@ -1,4 +1,5 @@
 import type {
+  AgentRunResponse,
   Citation,
   ExperimentMetrics,
   PaperAnalysis,
@@ -94,7 +95,7 @@ export const api = {
       body: JSON.stringify({ query, max_results: maxResults }),
     }),
 
-  // Phase 5
+  // Research Intelligence
   analyzePaper: (paperId: string, force = false) =>
     request<{
       paper_id: string;
@@ -143,7 +144,7 @@ export const api = {
       model_used: string;
     }>(`/api/v1/intelligence/architecture/${paperId}`),
 
-  // Phase 6
+  // Literature & Discovery
   generateLitReview: (topic: string, topK = 10, paperIds?: string[] | null) =>
     request<{
       topic: string;
@@ -213,4 +214,39 @@ export const api = {
         body: JSON.stringify({ k, queries }),
       }
     ),
+
+  // Agentic Research Assistant
+  agentCapabilities: () =>
+    request<{
+      agents: { name: string; role: string; description: string }[];
+      checkpoints: string[];
+    }>("/api/v1/agents/capabilities"),
+
+  runAgentWorkflow: (payload: {
+    goal: string;
+    paper_ids?: string[] | null;
+    auto_approve?: boolean;
+    include_math?: boolean;
+    include_code?: boolean;
+    include_gaps?: boolean;
+  }) =>
+    request<AgentRunResponse>("/api/v1/agents/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  resumeAgentWorkflow: (payload: {
+    thread_id: string;
+    approved: boolean;
+    feedback?: string | null;
+    selected_paper_ids?: string[] | null;
+    edited_outline?: string[] | null;
+    selected_gaps?: string[] | null;
+  }) =>
+    request<AgentRunResponse>("/api/v1/agents/resume", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
 };

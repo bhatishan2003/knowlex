@@ -84,3 +84,62 @@ export interface ExperimentMetrics {
   ndcg_at_k: number;
   avg_latency_ms: number;
 }
+
+// Agentic Research Assistant
+export type CheckpointType =
+  | "approve_papers"
+  | "approve_outline"
+  | "review_gaps"
+  | "approve_code";
+
+export interface CandidatePaper {
+  paper_id: string;
+  title: string;
+  year?: number | null;
+  authors: string[];
+  relevance_score: number;
+  rationale: string;
+}
+
+export interface AgentStepTrace {
+  agent: string;
+  action: string;
+  status: "completed" | "skipped" | "awaiting_approval" | "failed";
+  summary: string;
+  details: Record<string, unknown>;
+}
+
+export interface CheckpointPayload {
+  checkpoint_type: CheckpointType;
+  title: string;
+  instructions: string;
+  candidate_papers: CandidatePaper[];
+  outline: string[];
+  research_gaps: Record<string, unknown>[];
+  code_snippet: string;
+}
+
+export interface CitationCheckItem {
+  claim: string;
+  cited_paper_id?: string | null;
+  verified: boolean;
+  evidence_snippet: string;
+  confidence: number;
+}
+
+export interface AgentRunResponse {
+  thread_id: string;
+  goal: string;
+  status: "awaiting_approval" | "completed" | "cancelled" | "failed";
+  model_used: string;
+  plan: string[];
+  selected_paper_ids: string[];
+  outline: string[];
+  checkpoint?: CheckpointPayload | null;
+  trace: AgentStepTrace[];
+  research_gaps: Record<string, unknown>[];
+  code_reproduction: string;
+  code_execution_output: string;
+  citations: CitationCheckItem[];
+  final_report: string;
+}
