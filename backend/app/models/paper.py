@@ -61,7 +61,7 @@ class Paper(Base):
     error_message = Column(Text, nullable=True)
     parser_used = Column(String(32), nullable=True)
 
-    # Phase 5: Structured 12-dimension paper analysis
+    # Structured 12-dimension paper analysis
     analysis = Column(JSONB, nullable=True)
     analysis_updated_at = Column(DateTime(timezone=True), nullable=True)
 

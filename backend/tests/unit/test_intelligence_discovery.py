@@ -1,5 +1,5 @@
 """
-Unit tests for Phase 5 (Research Intelligence) and Phase 6 (Literature Discovery).
+Unit tests for Research Intelligence and Literature Discovery.
 """
 
 from datetime import datetime, timezone
@@ -37,7 +37,7 @@ def _mock_paper(pid: str = "paper_001", title: str = "Attention Is All You Need"
     )
 
 
-class TestPhase5Intelligence:
+class TestResearchIntelligence:
     async def test_analyze_paper_with_llm_json(self):
         paper = _mock_paper()
         db = AsyncMock()
@@ -160,7 +160,7 @@ class TestPhase5Intelligence:
         assert "Multi-Head Attention" in diag.components
 
 
-class TestPhase6Discovery:
+class TestLiteratureDiscovery:
     async def test_generate_literature_review_7_sections(self):
         chunks = [
             RetrievedChunk(

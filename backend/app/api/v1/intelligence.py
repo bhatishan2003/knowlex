@@ -1,10 +1,10 @@
 """
-API v1 Router — Phase 5: Research Intelligence Endpoints.
+API v1 Router — Research Intelligence Endpoints.
 
-5.1 Individual Paper Analyzer (/analyze/{paper_id}, /analyze-all)
-5.2 Multi-Paper Comparison (/compare)
-5.3 Mathematical Explainer (/math-explain)
-5.4 Architecture Visualizer (/architecture/{paper_id})
+Individual Paper Analyzer (/analyze/{paper_id}, /analyze-all)
+Multi-Paper Comparison (/compare)
+Mathematical Explainer (/math-explain)
+Architecture Visualizer (/architecture/{paper_id})
 """
 
 from __future__ import annotations

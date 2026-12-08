@@ -1,5 +1,5 @@
 """
-Unit tests for Phase 4 Advanced RAG components:
+Unit tests for Advanced RAG components:
 - BM25 technical tokenization & retrieval
 - Reciprocal Rank Fusion (RRF)
 - Cross-Encoder reranker (mocked)

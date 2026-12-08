@@ -1,5 +1,5 @@
 """
-Pydantic schemas for Phase 5 (Research Intelligence) & Phase 6 (Literature Discovery).
+Pydantic schemas for Research Intelligence & Literature Discovery.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 # ---------------------------------------------------------------------------
-# Phase 5.1: Individual Paper Analyzer (12 dimensions)
+# Individual Paper Analyzer (12 dimensions)
 # ---------------------------------------------------------------------------
 
 
@@ -37,7 +37,7 @@ class PaperAnalysisResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Phase 5.2: Multi-Paper Comparison
+# Multi-Paper Comparison
 # ---------------------------------------------------------------------------
 
 
@@ -63,7 +63,7 @@ class ComparisonResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Phase 5.3: Mathematical Explainer
+# Mathematical Explainer
 # ---------------------------------------------------------------------------
 
 
@@ -88,7 +88,7 @@ class MathExplainResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Phase 5.4: Architecture Visualizer
+# Architecture Visualizer
 # ---------------------------------------------------------------------------
 
 
@@ -102,7 +102,7 @@ class ArchitectureDiagramResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Phase 6.1: Literature Review Generator
+# Literature Review Generator
 # ---------------------------------------------------------------------------
 
 
@@ -141,7 +141,7 @@ class LitReviewResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Phase 6.2 & 6.3: Research Timeline & Trend Analysis
+# Research Timeline & Trend Analysis
 # ---------------------------------------------------------------------------
 
 
@@ -176,7 +176,7 @@ class TrendAnalysisResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Phase 6.4: Research Gap Identification
+# Research Gap Identification
 # ---------------------------------------------------------------------------
 
 

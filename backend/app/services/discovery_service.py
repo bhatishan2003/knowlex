@@ -1,5 +1,5 @@
 """
-Phase 6: Literature Review & Research Discovery Service.
+Literature Review & Research Discovery Service.
 
 6.1 Literature Review Generator (7-section academic review with citations)
 6.2 Research Timeline (chronological progression, filterable by year & topic)

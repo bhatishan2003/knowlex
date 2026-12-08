@@ -1,5 +1,5 @@
 """
-Phase 4.5: Advanced Retrieval Evaluation.
+Advanced Retrieval Evaluation.
 
 Computes Recall@K, Precision@K, MRR, and nDCG@K across the 5 progressive
 retrieval configurations:

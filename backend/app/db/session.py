@@ -48,7 +48,7 @@ async def init_db() -> None:
     """Create all database tables and apply lightweight additive column migrations."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # Ensure Phase 5 columns exist on pre-existing PostgreSQL tables
+        # Ensure analysis columns exist on pre-existing PostgreSQL tables
         await conn.execute(text("ALTER TABLE papers ADD COLUMN IF NOT EXISTS analysis JSONB"))
         await conn.execute(
             text("ALTER TABLE papers ADD COLUMN IF NOT EXISTS analysis_updated_at TIMESTAMPTZ")

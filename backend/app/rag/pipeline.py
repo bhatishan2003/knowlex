@@ -1,5 +1,5 @@
 """
-Phase 4 Advanced RAG Pipeline:
+Advanced RAG Pipeline:
 User Question -> Query Transformation (Rewrite, Multi-Query Expansion, HyDE)
 -> Hybrid Search (Qdrant Vector Search + BM25 Keyword Search + RRF Fusion)
 -> Cross-Encoder Reranking (BAAI/bge-reranker-base)
@@ -110,7 +110,7 @@ async def retrieve_chunks(
     max_context_tokens: int | None = None,
 ) -> tuple[list[RetrievedChunk], dict]:
     """
-    Execute configurable Phase 4 retrieval:
+    Execute configurable retrieval:
     - vector: Semantic search only
     - bm25: Lexical BM25 search only
     - hybrid: Vector + BM25 combined via RRF
@@ -221,7 +221,7 @@ async def ask_question(
     use_hyde: bool | None = None,
     max_context_tokens: int | None = None,
 ) -> dict:
-    """Execute the full Phase 4 RAG pipeline and return answer + citations."""
+    """Execute the full Advanced RAG pipeline and return answer + citations."""
     settings = get_settings()
     mode = retrieval_mode or settings.DEFAULT_RETRIEVAL_MODE
 

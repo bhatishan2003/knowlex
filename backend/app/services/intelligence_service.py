@@ -1,5 +1,5 @@
 """
-Phase 5: Research Intelligence Service.
+Research Intelligence Service.
 
 5.1 Individual Paper Analyzer (12 structured analytical dimensions)
 5.2 Multi-Paper Comparison (with experimental caveats)

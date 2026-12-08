@@ -50,7 +50,7 @@ class Settings(BaseSettings):
     CHUNK_OVERLAP: int = 150
     RAG_TOP_K: int = 5
 
-    # Phase 4: Advanced RAG (Hybrid Search, Reranking, Query Transform, Context Mgmt)
+    # Advanced RAG (Hybrid Search, Reranking, Query Transform, Context Mgmt)
     RERANKER_MODEL: str = "BAAI/bge-reranker-base"
     RERANK_CANDIDATE_K: int = 20
     RRF_K: int = 60

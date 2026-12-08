@@ -1,5 +1,5 @@
 """
-Integration tests for Phase 5 (Research Intelligence) & Phase 6 (Literature Discovery) endpoints.
+Integration tests for Research Intelligence & Literature Discovery endpoints.
 """
 
 from unittest.mock import AsyncMock, patch
@@ -35,7 +35,7 @@ def client_with_mock_db():
     app.dependency_overrides.clear()
 
 
-class TestPhase5Endpoints:
+class TestIntelligenceEndpoints:
     async def test_analyze_paper_endpoint(self, client_with_mock_db: httpx.AsyncClient):
         mock_res = PaperAnalysisResponse(
             paper_id="p1",
@@ -108,7 +108,7 @@ class TestPhase5Endpoints:
         assert "flowchart LR" in r2.json()["mermaid_diagram"]
 
 
-class TestPhase6Endpoints:
+class TestDiscoveryEndpoints:
     async def test_discovery_endpoints(self, client_with_mock_db: httpx.AsyncClient):
         mock_rev = LitReviewResponse(
             topic="Attention",

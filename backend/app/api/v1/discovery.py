@@ -1,10 +1,10 @@
 """
-API v1 Router — Phase 6: Literature Review & Research Discovery Endpoints.
+API v1 Router — Literature Review & Research Discovery Endpoints.
 
-6.1 Literature Review Generator (/literature-review)
-6.2 Research Timeline (/timeline)
-6.3 Trend Analysis (/trends)
-6.4 Research Gap Identification (/gaps)
+Literature Review Generator (/literature-review)
+Research Timeline (/timeline)
+Trend Analysis (/trends)
+Research Gap Identification (/gaps)
 """
 
 from __future__ import annotations

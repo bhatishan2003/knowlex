@@ -43,7 +43,7 @@ export function EvalView() {
     <div className="page-scroll">
       <div className="page-container">
         <div className="card" style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-          <h3 style={{ margin: 0 }}>Phase 4.5: Retrieval Evaluation (5 Progressive Experiments)</h3>
+          <h3 style={{ margin: 0 }}>Retrieval Evaluation (5 Progressive Experiments)</h3>
           <textarea
             className="textarea"
             rows={4}
