@@ -82,38 +82,41 @@ async def call_llm_text(
         else:
             return None, "extractive-fallback"
 
-    if provider == "groq" and settings.GROQ_API_KEY:
-        text = await _call_openai_compatible(
-            url="https://api.groq.com/openai/v1/chat/completions",
-            api_key=settings.GROQ_API_KEY,
-            model=settings.GROQ_MODEL,
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            temperature=temperature,
-        )
-        return text, f"groq:{settings.GROQ_MODEL}"
+    try:
+        if provider == "groq" and settings.GROQ_API_KEY:
+            text = await _call_openai_compatible(
+                url="https://api.groq.com/openai/v1/chat/completions",
+                api_key=settings.GROQ_API_KEY,
+                model=settings.GROQ_MODEL,
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                temperature=temperature,
+            )
+            return text, f"groq:{settings.GROQ_MODEL}"
 
-    if provider == "openai" and settings.OPENAI_API_KEY:
-        text = await _call_openai_compatible(
-            url="https://api.openai.com/v1/chat/completions",
-            api_key=settings.OPENAI_API_KEY,
-            model=settings.LLM_MODEL,
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            temperature=temperature,
-        )
-        return text, f"openai:{settings.LLM_MODEL}"
+        if provider == "openai" and settings.OPENAI_API_KEY:
+            text = await _call_openai_compatible(
+                url="https://api.openai.com/v1/chat/completions",
+                api_key=settings.OPENAI_API_KEY,
+                model=settings.LLM_MODEL,
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                temperature=temperature,
+            )
+            return text, f"openai:{settings.LLM_MODEL}"
 
-    if provider == "gemini" and settings.GEMINI_API_KEY:
-        model = settings.LLM_MODEL if "gemini" in settings.LLM_MODEL else "gemini-2.0-flash"
-        text = await _call_gemini(settings.GEMINI_API_KEY, model, system_prompt, user_prompt)
-        return text, f"gemini:{model}"
+        if provider == "gemini" and settings.GEMINI_API_KEY:
+            model = settings.LLM_MODEL if "gemini" in settings.LLM_MODEL else "gemini-2.0-flash"
+            text = await _call_gemini(settings.GEMINI_API_KEY, model, system_prompt, user_prompt)
+            return text, f"gemini:{model}"
 
-    if provider == "ollama":
-        text = await _call_ollama(
-            settings.OLLAMA_BASE_URL, settings.OLLAMA_MODEL, system_prompt, user_prompt
-        )
-        return text, f"ollama:{settings.OLLAMA_MODEL}"
+        if provider == "ollama":
+            text = await _call_ollama(
+                settings.OLLAMA_BASE_URL, settings.OLLAMA_MODEL, system_prompt, user_prompt
+            )
+            return text, f"ollama:{settings.OLLAMA_MODEL}"
+    except Exception as exc:
+        logger.warning("LLM provider '%s' failed (%s); falling back.", provider, exc)
 
     return None, "extractive-fallback"
 
